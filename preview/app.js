@@ -361,7 +361,7 @@ function loadRange(){
 /* the headline stays on one line: it shrinks only when its row is too narrow */
 function fitTitle(){var h=$("title");if(!h)return;var keep=h.innerHTML;h.style.fontSize="";
   /* one size for every view: fit the longest headline there can be, then show the real one at that size */
-  h.innerHTML="Nov 29 \u2013 Dec 5 <span>2026</span>";var fs=parseFloat(getComputedStyle(h).fontSize),n=0;
+  h.innerHTML='<b class="t-m">September</b>';var fs=parseFloat(getComputedStyle(h).fontSize),n=0;
   while(h.scrollWidth>h.clientWidth+1&&fs>16&&n<30){fs-=1;h.style.fontSize=fs+"px";n++;}
   if(n){fs-=1;h.style.fontSize=fs+"px";}/* a little room for wider week labels */
   h.innerHTML=keep;}
@@ -376,6 +376,12 @@ function setTitle(){
   else if(state.view==="week"){t=wl+" <span>"+wk[6].getFullYear()+"</span>";unit="week";cr=[["year",a.getFullYear()],["month",MON[a.getMonth()]]];}
   else if(state.view==="month"){t=MON[a.getMonth()]+" <span>"+a.getFullYear()+"</span>";unit="month";cr=[["year",a.getFullYear()]];}
   else{t=String(a.getFullYear());unit="year";}
+  if(state.tab==="glass"&&state.view!=="year"){var Y=a.getFullYear(),top=MON[a.getMonth()],sub=String(Y);
+    if(state.view==="day")sub=DOW[a.getDay()]+" "+a.getDate()+" · "+Y;
+    if(state.view==="week"){var x=wk[0],y=wk[6],two=x.getMonth()!==y.getMonth();top=two?MON[x.getMonth()].slice(0,3)+" – "+MON[y.getMonth()].slice(0,3):MON[x.getMonth()];
+      sub=x.getDate()+" – "+y.getDate()+" · "+(x.getFullYear()!==y.getFullYear()?x.getFullYear()+"–"+String(y.getFullYear()).slice(2):y.getFullYear());}
+    t='<b class="t-m">'+top+'</b> <span class="t-s">'+sub+'</span>';}
+  else if(state.view==="year"&&state.tab==="glass")t='<b class="t-m">'+t+'</b>';
   document.getElementById("title").innerHTML=t;fitTitle();
   document.querySelectorAll(".lvseg [data-lv]").forEach(function(b){b.setAttribute("aria-pressed",String(state.tab==="glass"&&b.dataset.lv===state.view));});
   if(false)$("crumbs").innerHTML=cr.map(function(c,i){return (i?'<i aria-hidden="true">›</i>':'')+'<button type="button" data-lv="'+c[0]+'" aria-label="Zoom out to '+(c[0]==="week"?"the week of "+c[1]:c[1])+'">'+esc(String(c[1]))+'</button>';}).join("");
