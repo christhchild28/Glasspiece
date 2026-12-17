@@ -3902,11 +3902,6 @@ window.__glass={V9:true,V8:true,V4:true,V5:true,V6:true,V7:true,posterSVG:poster
 /* selection is light, not ink: a wide sky-tinted bloom under a fine white edge */
 function shdw(x,y,w,h,rx,dy,sp,al){x=+x;y=+y;w=+w;h=+h;rx=+rx;var o="",i,k=[1,.62,.34];for(i=0;i<3;i++){var e=sp*k[i];o+='<rect x="'+(x-e).toFixed(1)+'" y="'+(y+dy-e*.6).toFixed(1)+'" width="'+(w+2*e).toFixed(1)+'" height="'+(h+2*e).toFixed(1)+'" rx="'+(rx+e).toFixed(1)+'" fill="#303a60" fill-opacity="'+al+'" pointer-events="none"/>';}return o;}
 function haloSVG(x,y,w,h,pad){
-  var L=[[12,.06],[8,.09],[4.5,.14],[2,.2]],o="";
-  L.forEach(function(l){var s=l[0],e=pad+s/2;o+='<rect x="'+(x-e).toFixed(1)+'" y="'+(y-e).toFixed(1)+'" width="'+(w+2*e).toFixed(1)+'" height="'+(h+2*e).toFixed(1)+'" rx="'+(w/2+e).toFixed(1)+'" fill="none" pointer-events="none" style="stroke:rgb(var(--glow,70,150,235));stroke-width:'+s+'px;stroke-opacity:'+l[1]+'"/>';});
-  return o+'<rect x="'+(x-pad).toFixed(1)+'" y="'+(y-pad).toFixed(1)+'" width="'+(w+2*pad).toFixed(1)+'" height="'+(h+2*pad).toFixed(1)+'" rx="'+(w/2+pad).toFixed(1)+'" fill="none" pointer-events="none" stroke="#fff" stroke-width="1.8"/>';
-}
-function haloOld(x,y,w,h,pad){
   var r=function(extra){return '<rect x="'+(x-pad).toFixed(1)+'" y="'+(y-pad).toFixed(1)+'" width="'+(w+2*pad).toFixed(1)+'" height="'+(h+2*pad).toFixed(1)+'" rx="'+(w/2+pad).toFixed(1)+'" fill="none" pointer-events="none" '+extra+'/>';};
   return r('style="fill:rgb(var(--glow,70,150,235))" filter="url(#halo)"')+r('stroke="#fff" stroke-width="1.8"');
 }
