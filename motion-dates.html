@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Glasspiece date motion preview</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;min-height:100dvh;background:linear-gradient(165deg,#e3e3ea,#dcdde8 60%,#c6c0de);font:600 14px/1.4 -apple-system,system-ui,sans-serif;color:#14130f;display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px 10px}
+.glass{background:linear-gradient(170deg,rgba(255,255,255,.85),rgba(240,240,247,.6));box-shadow:inset 0 1.5px 0 #fff,inset 0 0 16px 2px rgba(255,255,255,.7),0 16px 28px -16px rgba(40,44,90,.45)}
+.seg{display:flex;gap:4px;padding:5px;border-radius:999px}
+.seg button{border:0;background:none;border-radius:999px;padding:10px 16px;font:inherit;color:#55586c}
+.seg button[aria-pressed="true"]{background:#14130f;color:#fff}
+h1{font-size:34px;letter-spacing:-.01em;min-height:48px;text-align:center}
+h1 span{color:#8a8d9f;margin-left:8px}
+.strip{position:relative;width:100%;max-width:370px;height:76px;border-radius:38px;overflow:hidden;touch-action:pan-y}
+.pill{position:absolute;top:8px;left:50%;width:60px;height:60px;margin-left:-30px;border-radius:30px;background:#14130f}
+.strip button{position:absolute;top:8px;left:50%;width:60px;height:60px;margin-left:-30px;border:0;background:none;border-radius:30px;font:700 17px/1.1 inherit;color:#3b3d4c;z-index:1}
+.strip button small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+.strip button.on{color:#fff}
+.card{width:100%;max-width:370px;height:190px;border-radius:26px;padding:18px;display:flex;align-items:flex-end;gap:7px}
+.card i{flex:1;border-radius:12px;background:linear-gradient(#cfd1df,#eef0f6);box-shadow:inset 0 1px 0 #fff}
+.nav{display:flex;gap:10px}.nav button{border:0;border-radius:999px;min-width:52px;height:48px;padding:0 18px;font:inherit;font-size:16px}
+p{max-width:330px;text-align:center;color:#55586c;font-weight:500}
+</style></head><body>
+<div class="seg glass" id="seg" role="group" aria-label="View"><button type="button">Day</button><button type="button" aria-pressed="true">Week</button><button type="button">Month</button><button type="button">Year</button></div>
+<h1 id="title" aria-live="polite"></h1>
+<div class="strip glass" id="strip"><i class="pill"></i></div>
+<div class="card glass" id="card"></div>
+<div class="nav"><button type="button" class="glass" data-d="-1" aria-label="Earlier">‹</button><button type="button" class="glass" data-d="0">Today</button><button type="button" class="glass" data-d="1" aria-label="Later">›</button></div>
+<p>Tap a date, swipe the row, or use the arrows. This is only a preview; the app's dates are unchanged.</p>
+<script>
+var M="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),D="Sun Mon Tue Wed Thu Fri Sat".split(" ");
+var view=1,at=0,still=matchMedia("(prefers-reduced-motion:reduce)").matches,strip=document.getElementById("strip"),card=document.getElementById("card"),title=document.getElementById("title");
+function date(n){var t=new Date(2026,11,16);if(view===0)t.setDate(16+n);else if(view===1)t.setDate(13+7*n);else if(view===2)t=new Date(2026,11+n,1);else t=new Date(2026+n,0,1);return t}
+function face(n){var t=date(n);return view===0?"<small>"+D[t.getDay()]+"</small>"+t.getDate():view===1?"<small>"+M[t.getMonth()]+"</small>"+t.getDate():view===2?"<small>"+t.getFullYear()+"</small>"+M[t.getMonth()]:String(t.getFullYear())}
+function head(n){var t=date(n),e=new Date(t);e.setDate(t.getDate()+6);var y="<span>"+t.getFullYear()+"</span>";return view===0?M[t.getMonth()]+" "+t.getDate()+y:view===1?M[t.getMonth()]+" "+t.getDate()+" – "+(e.getMonth()!==t.getMonth()?M[e.getMonth()]+" ":"")+e.getDate()+y:view===2?M[t.getMonth()]+y:String(t.getFullYear())}
+function S(v,k,d){return{x:v,v:0,to:v,k:k,d:d}}
+var pos=S(0,230,21),press=S(1,500,20),cs=S(1,320,20),cx=S(0,240,23),items={},raf=0,last=0;
+function sync(){title.innerHTML=head(at);var seen={};for(var n=at-4;n<=at+4;n++){seen[n]=1;if(!items[n]){var b=document.createElement("button");b.type="button";b.dataset.n=n;strip.appendChild(b);items[n]=b}items[n].innerHTML=face(n);items[n].className=n===at?"on":"";items[n].tabIndex=Math.abs(n-at)<3?0:-1}
+ for(var k in items)if(!seen[k]&&Math.abs(k-pos.x)>4){items[k].remove();delete items[k]}}
+function bars(){card.innerHTML="";var c=[7,7,12,12][view];for(var i=0;i<c;i++){var e=document.createElement("i");e.style.height=(28+Math.abs((at*7+i*13+view*5)%11)*6.5)+"%";card.appendChild(e)}}
+function paint(){var w=Math.min(strip.clientWidth/5,72);for(var k in items){var o=k-pos.x,b=items[k],near=Math.max(0,1-Math.abs(o));b.style.transform="translateX("+o*w+"px) scale("+(1+.16*near)+")";b.style.opacity=Math.max(0,Math.min(1,3-Math.abs(o)))}
+ strip.style.transform="scale("+press.x+")";card.style.transform="translateX("+cx.x+"px) scale("+cs.x+")";card.style.opacity=1-Math.min(.6,Math.abs(cx.x)/120)}
+function frame(t){var dt=Math.min(.032,Math.max(0,(t-last)/1000));last=t;var busy=false;[pos,press,cs,cx].forEach(function(s){for(var i=0;i<2;i++){s.v+=((s.to-s.x)*s.k-s.v*s.d)*dt/2;s.x+=s.v*dt/2}if(Math.abs(s.to-s.x)<.001&&Math.abs(s.v)<.01){s.x=s.to;s.v=0}else busy=true});paint();raf=busy?requestAnimationFrame(frame):0;if(!raf){sync();paint()}}
+function kick(){if(still){[pos,press,cs,cx].forEach(function(s){s.x=s.to;s.v=0});sync();paint();return}if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
+function go(n){if(n===at){press.v=-1.6;kick();return}var dir=n>at?1:-1;at=n;pos.to=n;if(Math.abs(n-pos.x)>5)pos.x=n-dir*5;press.v=-2.2;cs.v=-2.6;cx.x=dir*46;sync();bars();paint();kick()}
+var sx=null,swiped=false;
+strip.addEventListener("pointerdown",function(e){sx=e.clientX;swiped=false});
+addEventListener("pointerup",function(e){if(sx===null)return;var d=e.clientX-sx;sx=null;if(Math.abs(d)>30){swiped=true;go(at-Math.sign(d)*Math.max(1,Math.round(Math.abs(d)/70)))}});
+addEventListener("pointercancel",function(){sx=null});
+strip.addEventListener("click",function(e){var b=e.target.closest("button");if(b&&!swiped)go(+b.dataset.n)});
+document.querySelector(".nav").addEventListener("click",function(e){var b=e.target.closest("button");if(b)go(+b.dataset.d?at+(+b.dataset.d):0)});
+document.getElementById("seg").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;[].forEach.call(this.children,function(c,i){c.setAttribute("aria-pressed",String(c===b));if(c===b)view=i});at=0;pos.x=pos.to=0;for(var k in items){items[k].remove();delete items[k]}press.v=-2.2;cs.v=-2.6;sync();bars();paint();kick()});
+addEventListener("resize",paint);sync();bars();paint();
+</script></body></html>
