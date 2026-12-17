@@ -3439,6 +3439,7 @@ var LV=["year","month","week","day"];
 /* Sky, Reflection and Studio open over the calendar and use its date and place */
 var TOOLN={sky:"Sky",reflect:"Reflection",studio:"Studio"};
 function setTab(t){if(t==="glass"||!TOOLN[t])closeTool();else openTool(t);}
+(function(){var b=document.body;["pointerdown","touchstart","mousedown"].forEach(function(e){document.addEventListener(e,function(){b.classList.add("ptr");},true);});document.addEventListener("keydown",function(e){if(e.key==="Tab"||e.key.indexOf("Arrow")===0)b.classList.remove("ptr");},true);})();
 function openTool(t){
   if(!TOOLN[t])return;hidePeek();closeMore();if($("tour").hidden===false)tourEnd();
   var wasUp=!$("tool").hidden&&!$("tool")._shut,swap=wasUp&&state.tool!==t?lqLeave($("tool")):null;state.tool=t;if(t==="studio"&&!state.studio)state.studio={comp:"year",pal:"stone",fmt:"print",y:state.anchor.getFullYear(),sample:false};
