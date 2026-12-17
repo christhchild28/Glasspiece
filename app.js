@@ -2818,7 +2818,7 @@ try{artOff=+localStorage.getItem(ARTKEY)||0;}catch(x){}
 function artAt(d){var n=Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)+artOff;return ((n%ART.length)+ART.length)%ART.length;}
 function artNext(card){artOff=(artOff+1)%ART.length;try{localStorage.setItem(ARTKEY,artOff);}catch(x){}
   var im=card.querySelector(".ow-img");if(!im)return;var nx=new Image();nx.onload=function(){im.src=nx.src;if(!RM&&im.animate)im.animate([{opacity:0},{opacity:1}],{duration:600,easing:"ease-out"});};nx.src=ART[artAt(days[state.sel-1].date)];}
-var BUMPS='<span class="ag-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+var BUMPS='<span class="ag-grip" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
 function renderAgenda(){
   var box=$("agenda");if(state.view==="year"||state.view==="day"||state.tab!=="glass"){box.hidden=true;return;}
   var rows=[];
@@ -2827,7 +2827,9 @@ function renderAgenda(){
   $("agN").textContent=rows.length+(rows.length===1?" event":" events");
   $("agTog").setAttribute("aria-expanded",String(agOpen));
   $("agList").hidden=!agOpen;$("agNote").hidden=!agOpen||!rows.length;
-  $("agList").innerHTML=rows.length?rows.map(function(r){var ev=r.ev;return '<li data-k="'+r.key+'" data-id="'+esc(ev.id)+'"><span class="bg" aria-hidden="true">'+(ev.sid?'Skip':'Remove')+'</span><button type="button" aria-label="'+esc(ev.label)+', '+dateLabel(r.dd)+', '+fmtRange(ev.s,ev.e)+'. Press Delete to remove."><span class="ag-d">'+(r.first?r.dd.d:'')+'</span><span class="ag-w">'+(r.first?DOW[r.dd.date.getDay()].slice(0,3).toUpperCase():'')+'</span><span class="ag-t">'+fmtRange(ev.s,ev.e)+'</span><span class="ag-l'+(ev.st===2?' skip':'')+'">'+rankTag(r.key,ev.id)+esc(ev.label)+'</span><span class="ag-t">'+(ev.sid?'↻':'')+(ev.st===1?' ✓':'')+'</span>'+BUMPS+'</button></li>';}).join(""):'<li style="border:0"><p class="note" style="margin:4px 0 8px">No events here yet. Quick add puts them on the board and in this list.</p></li>';
+  $("agList").innerHTML=rows.length?rows.map(function(r){var ev=r.ev,wd=DOW[r.dd.date.getDay()],tk=dateKey(tnow());
+    return (r.first?'<li class="ag-day" data-k="'+r.key+'"><b>'+wd+' '+r.dd.d+'</b><span>'+(r.key===tk?'Today':MON[r.dd.date.getMonth()].slice(0,3))+'</span></li>':'')+
+    '<li data-k="'+r.key+'" data-id="'+esc(ev.id)+'"><span class="bg" aria-hidden="true">'+(ev.sid?'Skip':'Remove')+'</span><button type="button" class="agr" aria-label="'+esc(ev.label)+', '+dateLabel(r.dd)+', '+fmtRange(ev.s,ev.e)+'. Press Delete to remove, Alt and an arrow to move a day.">'+BUMPS+'<span class="ag-x"><span class="ag-l'+(ev.st===2?' skip':'')+'">'+rankTag(r.key,ev.id)+esc(ev.label)+'</span><span class="ag-t">'+fmtRange(ev.s,ev.e)+'</span></span><span class="ag-m">'+(ev.sid?'↻':'')+(ev.st===1?' ✓':'')+'</span></button></li>';}).join(""):'<li style="border:0"><p class="note" style="margin:4px 0 8px">No events here yet. Quick add puts them on the board and in this list.</p></li>';
 }
 $("agTog").addEventListener("click",function(){agOpen=!agOpen;try{localStorage.setItem("glassplanner.v10.ag",agOpen?"1":"0");}catch(x){}renderAgenda();});
 function agRemove(li){
@@ -2859,25 +2861,33 @@ function agRemove(li){
   function slots(){var have={};[].forEach.call(list.querySelectorAll("li[data-k]"),function(l){have[l.dataset.k]=1;});
     days.forEach(function(dd){var k=dateKey(dd.date);if(have[k])return;var el=document.createElement("li");el.className="ag-slot";el.dataset.k=k;el.textContent=dd.d+" "+DOW[dd.date.getDay()].slice(0,3).toUpperCase()+" · nothing yet";
       var after=[].filter.call(list.children,function(l){return l.dataset.k>k;})[0];list.insertBefore(el,after||null);});}
-  function aim(){var y=mv.y,best=null,bd=1e9;[].forEach.call(list.children,function(l){if(l===mv.li)return;var r=l.getBoundingClientRect(),d=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;if(d<bd){bd=d;best=l;}});
-    var k=best?best.dataset.k:mv.li.dataset.k,own=mv.li.getBoundingClientRect();if(y>=own.top-mv.dy&&y<=own.bottom-mv.dy)k=mv.li.dataset.k;
-    mv.to=k;[].forEach.call(list.children,function(l){l.classList.toggle("ag-aim",l!==mv.li&&l.dataset.k===k&&k!==mv.li.dataset.k);});
-    mv.tag.textContent=k===mv.li.dataset.k?"Drag to another day":"Move to "+dl(parseKey(k));}
+  function aim(){var y=mv.y,own=mv.li.dataset.k,best=null,bd=1e9;[].forEach.call(list.children,function(l){if(l===mv.li)return;var r=l.getBoundingClientRect(),d=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;if(d<bd){bd=d;best=l;}});
+    var k=best?best.dataset.k:own,me=mv.li.getBoundingClientRect();if(y>=me.top-mv.dy&&y<=me.bottom-mv.dy)k=own;
+    mv.to=k;[].forEach.call(list.children,function(l){l.classList.toggle("ag-aim",l!==mv.li&&l.dataset.k===k&&k!==own);});
+    mv.tag.textContent=k===own?"Drag to another day":"Move to "+dl(parseKey(k));}
   function follow(){mv.dy=mv.y-mv.y0+(window.scrollY-mv.s0);mv.li.style.transform="translateY("+mv.dy+"px)";aim();}
   function creep(){if(!mv)return;var y=mv.y,v=y<110?-(110-y)/6:y>innerHeight-170?(y-innerHeight+170)/6:0;if(v&&mv.moved){window.scrollBy(0,v);follow();}mv.raf=requestAnimationFrame(creep);}
-  list.addEventListener("pointerdown",function(e){var g=e.target.closest(".ag-grip");if(!g||mv||(e.pointerType==="mouse"&&e.button!==0))return;var li=g.closest("li[data-id]");e.preventDefault();
+  function lift(li,y){
     var top=li.getBoundingClientRect().top;slots();window.scrollBy(0,li.getBoundingClientRect().top-top);
-    var tag=document.createElement("div");tag.className="ag-tag";tag.setAttribute("role","status");document.body.appendChild(tag);
-    mv={li:li,id:e.pointerId,y0:e.clientY,y:e.clientY,s0:window.scrollY,dy:0,to:li.dataset.k,tag:tag,moved:false};li.classList.add("lift");try{list.setPointerCapture(e.pointerId);}catch(x){}
-    if(navigator.vibrate)try{navigator.vibrate(12);}catch(x){}aim();mv.raf=requestAnimationFrame(creep);});
-  list.addEventListener("pointermove",function(e){if(!mv||e.pointerId!==mv.id)return;mv.y=e.clientY;if(Math.abs(mv.y-mv.y0)>5)mv.moved=true;follow();e.preventDefault();});
-  function drop(e){if(!mv||e.pointerId!==mv.id)return;var m=mv;mv=null;cancelAnimationFrame(m.raf);m.tag.remove();m.li.dataset.swiped="1";setTimeout(function(){delete m.li.dataset.swiped;},80);
-    var from=m.li.dataset.k,go=e.type==="pointerup"&&m.moved&&m.to!==from,top=m.li.getBoundingClientRect().top-m.dy,y=state.anchor;
+    var tag=document.createElement("span");tag.className="ag-tag";tag.setAttribute("role","status");li.appendChild(tag);
+    mv={li:li,y0:y,y:y,s0:window.scrollY,dy:0,to:li.dataset.k,tag:tag,moved:false};li.classList.add("lift");
+    if(navigator.vibrate)try{navigator.vibrate(12);}catch(x){}aim();mv.raf=requestAnimationFrame(creep);}
+  function move(y){mv.y=y;if(Math.abs(y-mv.y0)>5)mv.moved=true;follow();}
+  function drop(ok){var m=mv;mv=null;cancelAnimationFrame(m.raf);m.tag.remove();m.li.dataset.swiped="1";setTimeout(function(){delete m.li.dataset.swiped;},350);
+    var from=m.li.dataset.k,go=ok&&m.moved&&m.to!==from,top=m.li.getBoundingClientRect().top-m.dy;
     m.li.classList.remove("lift");m.li.style.transform="";
     if(go&&moveEv(from,m.li.dataset.id,m.to))return;
     [].forEach.call(list.querySelectorAll(".ag-slot"),function(l){l.remove();});[].forEach.call(list.children,function(l){l.classList.remove("ag-aim");});window.scrollBy(0,m.li.getBoundingClientRect().top-top);}
-  list.addEventListener("pointerup",drop);list.addEventListener("pointercancel",drop);
-  list.addEventListener("touchmove",function(e){if(mv)e.preventDefault();},{passive:false});
+  function gripLi(e){var g=e.target.closest&&e.target.closest(".ag-grip");return g?g.closest("li[data-id]"):null;}
+  function finger(e){return [].filter.call(e.changedTouches,function(t){return mv&&t.identifier===mv.id;})[0];}
+  list.addEventListener("touchstart",function(e){var li=gripLi(e);if(!li||mv)return;e.preventDefault();var t=e.changedTouches[0];lift(li,t.clientY);mv.id=t.identifier;},{passive:false});
+  list.addEventListener("touchmove",function(e){if(!mv)return;e.preventDefault();var t=finger(e);if(t)move(t.clientY);},{passive:false});
+  list.addEventListener("touchend",function(e){if(mv&&finger(e)){e.preventDefault();drop(true);}},{passive:false});
+  list.addEventListener("touchcancel",function(e){if(mv&&finger(e))drop(false);});
+  list.addEventListener("pointerdown",function(e){var li=gripLi(e);if(!li||mv||e.pointerType!=="mouse"||e.button!==0)return;e.preventDefault();lift(li,e.clientY);mv.id="mouse";try{list.setPointerCapture(e.pointerId);}catch(x){}});
+  list.addEventListener("pointermove",function(e){if(mv&&mv.id==="mouse"){move(e.clientY);e.preventDefault();}});
+  list.addEventListener("pointerup",function(){if(mv&&mv.id==="mouse")drop(true);});
+  list.addEventListener("pointercancel",function(){if(mv&&mv.id==="mouse")drop(false);});
   list.addEventListener("keydown",function(e){var li=e.target.closest("li[data-id]");if(li&&e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){e.preventDefault();moveEv(li.dataset.k,li.dataset.id,dateKey(addDays(parseKey(li.dataset.k),e.key==="ArrowUp"?-1:1)));}});
   list.addEventListener("keydown",function(e){if((e.key==="Delete"||e.key==="Backspace")&&e.target.matches("li[data-id]>button")){e.preventDefault();agRemove(e.target.closest("li"));}});
 })();
