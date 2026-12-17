@@ -419,7 +419,7 @@ function drawBoard0(){
     var xs=x.toFixed(2),ws=sw.toFixed(2),rx=(sw/2).toFixed(2);
     o+='<g class="slat" data-i="'+i+'">';
     
-    o+='<g filter="url(#lift)"><rect x="'+xs+'" y="'+top+'" width="'+ws+'" height="'+slatH+'" rx="'+rx+'" fill="#fff" fill-opacity=".8"/><rect x="'+xs+'" y="'+top+'" width="'+ws+'" height="'+slatH+'" rx="'+rx+'" fill="url(#glass)"/></g>';
+    o+=shdw(xs,top,ws,slatH,rx,4,3,.035)+'<g><rect x="'+xs+'" y="'+top+'" width="'+ws+'" height="'+slatH+'" rx="'+rx+'" fill="#fff" fill-opacity=".8"/><rect x="'+xs+'" y="'+top+'" width="'+ws+'" height="'+slatH+'" rx="'+rx+'" fill="url(#glass)"/></g>';
     o+='<g clip-path="url(#c'+i+')">';
     nightBands(dd.sun).forEach(function(nb){o+='<rect x="'+xs+'" y="'+(top+nb[0]/24*slatH).toFixed(1)+'" width="'+ws+'" height="'+((nb[1]-nb[0])/24*slatH).toFixed(1)+'" style="fill:rgb(var(--edge,108,124,160))" opacity=".11"/>';});
     if(ink)o+='<path class="ink" d="'+ink+'" fill="#141211"/>';
@@ -482,7 +482,7 @@ function drawDay(){
   for(var h=sH;h<=24;h++){var gy=Math.round(yOf(h))-.5;
     o+='<line class="slot" x1="'+tx0+'" x2="'+tx1+'" y1="'+gy+'" y2="'+gy+'" style="stroke:rgb(var(--edge,108,124,160))" stroke-opacity=".24"/><line x1="'+tx0+'" x2="'+tx1+'" y1="'+(gy+1.2)+'" y2="'+(gy+1.2)+'" stroke="#fff" stroke-width="1.4"/>';}
   o+='</g><g class="spine">';
-  o+='<g filter="url(#lift)"><rect x="'+sx+'" y="'+top+'" width="'+sw+'" height="'+slatH+'" rx="'+(sw/2)+'" fill="#fff" fill-opacity=".8"/><rect x="'+sx+'" y="'+top+'" width="'+sw+'" height="'+slatH+'" rx="'+(sw/2)+'" fill="url(#glass)"/></g><g clip-path="url(#cspine)">';
+  o+=shdw(sx,top,sw,slatH,sw/2,4,3,.035)+'<g><rect x="'+sx+'" y="'+top+'" width="'+sw+'" height="'+slatH+'" rx="'+(sw/2)+'" fill="#fff" fill-opacity=".8"/><rect x="'+sx+'" y="'+top+'" width="'+sw+'" height="'+slatH+'" rx="'+(sw/2)+'" fill="url(#glass)"/></g><g clip-path="url(#cspine)">';
   nightBands(dd.sun).forEach(function(nb){o+='<rect x="'+sx+'" y="'+yOf(nb[0]).toFixed(1)+'" width="'+sw+'" height="'+((nb[1]-nb[0])/24*fullH).toFixed(1)+'" style="fill:rgb(var(--edge,108,124,160))" opacity=".11"/>';});
   var si=inkShape(dayCurve(dd.date,"day"),sx,sw,vTop,fullH,0,3,{top:top,h:slatH});if(si)o+='<path class="ink" d="'+si+'" fill="#141211"/>';o+='<rect x="'+sx+'" y="'+top+'" width="'+sw+'" height="'+slatH+'" fill="url(#gloss)"/></g>';
   o+='<rect x="'+sx+'" y="'+top+'" width="'+sw+'" height="'+slatH+'" rx="'+(sw/2)+'" fill="none" stroke="url(#rim)" stroke-width="1.3"/>';
@@ -1680,7 +1680,7 @@ function liftSlat(){
   var ov=$("ov");if(ov&&el.parentNode===ov.parentNode&&el.nextSibling!==ov){if(!el.__home){el.__home=document.createComment("slat");el.parentNode.insertBefore(el.__home,el);}ov.parentNode.insertBefore(el,ov);}
   /* the outline is part of the slat, so it rises and grows with it */
   if(!el.querySelector(".liftol")){var g=geo,x=g.G+(state.lift-1)*g.pitch+(g.pitch-g.sw)/2,NS="http://www.w3.org/2000/svg";
-    el.insertAdjacentHTML("beforeend",'<g class="liftol">'+haloSVG(x,g.top,g.sw,g.slatH,1)+'</g>');}
+    el.insertAdjacentHTML("beforeend",'<g class="liftol">'+haloSVG(x,g.top,g.sw,g.slatH,1)+'</g>');el.insertAdjacentHTML("afterbegin",'<g class="liftol">'+shdw(x,g.top,g.sw,g.slatH,g.sw/2,7,8,.05)+'</g>');}
   void el.getBoundingClientRect();el.classList.add("up");
 }
 function showPeek(d){
@@ -3900,7 +3900,13 @@ window.__glass={V9:true,V8:true,V4:true,V5:true,V6:true,V7:true,posterSVG:poster
 /* ---------- v10: clear glass and a sky that follows the hour and the moon ---------- */
 /* slat material: the sky shows through the middle, light gathers on both edges */
 /* selection is light, not ink: a wide sky-tinted bloom under a fine white edge */
+function shdw(x,y,w,h,rx,dy,sp,al){x=+x;y=+y;w=+w;h=+h;rx=+rx;var o="",i,k=[1,.62,.34];for(i=0;i<3;i++){var e=sp*k[i];o+='<rect x="'+(x-e).toFixed(1)+'" y="'+(y+dy-e*.6).toFixed(1)+'" width="'+(w+2*e).toFixed(1)+'" height="'+(h+2*e).toFixed(1)+'" rx="'+(rx+e).toFixed(1)+'" fill="#303a60" fill-opacity="'+al+'" pointer-events="none"/>';}return o;}
 function haloSVG(x,y,w,h,pad){
+  var L=[[12,.06],[8,.09],[4.5,.14],[2,.2]],o="";
+  L.forEach(function(l){var s=l[0],e=pad+s/2;o+='<rect x="'+(x-e).toFixed(1)+'" y="'+(y-e).toFixed(1)+'" width="'+(w+2*e).toFixed(1)+'" height="'+(h+2*e).toFixed(1)+'" rx="'+(w/2+e).toFixed(1)+'" fill="none" pointer-events="none" style="stroke:rgb(var(--glow,70,150,235));stroke-width:'+s+'px;stroke-opacity:'+l[1]+'"/>';});
+  return o+'<rect x="'+(x-pad).toFixed(1)+'" y="'+(y-pad).toFixed(1)+'" width="'+(w+2*pad).toFixed(1)+'" height="'+(h+2*pad).toFixed(1)+'" rx="'+(w/2+pad).toFixed(1)+'" fill="none" pointer-events="none" stroke="#fff" stroke-width="1.8"/>';
+}
+function haloOld(x,y,w,h,pad){
   var r=function(extra){return '<rect x="'+(x-pad).toFixed(1)+'" y="'+(y-pad).toFixed(1)+'" width="'+(w+2*pad).toFixed(1)+'" height="'+(h+2*pad).toFixed(1)+'" rx="'+(w/2+pad).toFixed(1)+'" fill="none" pointer-events="none" '+extra+'/>';};
   return r('style="fill:rgb(var(--glow,70,150,235))" filter="url(#halo)"')+r('stroke="#fff" stroke-width="1.8"');
 }
