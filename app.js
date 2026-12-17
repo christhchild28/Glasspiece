@@ -366,7 +366,7 @@ function fitTitle(){var h=$("title");if(!h)return;var keep=h.innerHTML;h.style.f
   if(n){fs-=1;h.style.fontSize=fs+"px";}/* a little room for wider week labels */
   h.innerHTML=keep;}
 /* the title is sized against its own letters, so size it again once they arrive */
-if(document.fonts&&document.fonts.load)["Glasspiece Display","Glasspiece Bold"].forEach(function(f){document.fonts.load('40px "'+f+'"').then(function(){fitTitle();},function(){});});
+if(document.fonts&&document.fonts.load)document.fonts.load('40px "Glasspiece Display"').then(function(){fitTitle();},function(){});
 function setTitle(){
   var a=state.anchor,list=days.map(function(x){return x.date;}),f=list[0],l=list[list.length-1],t,unit,cr=[];
   var wk=weekOf(a),wl=MON[wk[0].getMonth()].slice(0,3)+" "+wk[0].getDate()+" – "+(wk[0].getMonth()!==wk[6].getMonth()?MON[wk[6].getMonth()].slice(0,3)+" ":"")+wk[6].getDate();
@@ -386,61 +386,7 @@ function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b
 function isToday(i){var dd=days[i-1];return !!dd&&sameDay(dd.date,tnow());}
 
 /* ---------- board drawing ---------- */
-function drawBoard(){var g=glBefore();drawBoard0();renderSpans();glAfter(g);}
-var GL={sig:null,view:null,keys:[],sel:1,first:null,nodes:[],anims:[]},GLEASE="cubic-bezier(.22,.7,.2,1)",GLMS=720;
-function glSig(){var k=days.map(function(d){return dateKey(d.date);});return {sig:state.view+"|"+(state.view==="year"?state.anchor.getFullYear():k[0]+(state.view==="day"?"|"+k[state.sel-1]:"")),view:state.view,keys:k,sel:state.sel,first:state.view==="year"?String(state.anchor.getFullYear()):state.view==="day"?k[state.sel-1]:k[0],year:state.anchor.getFullYear()};}
-function glBox(view){return view==="year"?$("yearView"):svg;}
-function glRect(el){var r=el.getBoundingClientRect();return {x:r.left+window.scrollX,y:r.top+window.scrollY,w:r.width,h:r.height};}
-function glSlats(s){
-  var out=[];function add(k,el){if(!el)return;var r=glRect(el);if(r.w>0&&r.h>0)out.push({k:k,r:r});}
-  if(s.view==="year")[].forEach.call($("yearView").querySelectorAll(".ym"),function(el){var m=+el.dataset.m+1;add(s.year+"-"+(m<10?"0":"")+m,el);});
-  else if(s.view==="day"){[].forEach.call(svg.querySelectorAll(".ws-slat"),function(g){add(s.keys[+g.dataset.i],g.querySelector("rect"));});add(s.keys[s.sel-1],svg.querySelector(".spine rect"));}
-  else [].forEach.call(svg.querySelectorAll(".slat"),function(g){add(s.keys[+g.dataset.i],g.querySelector("rect"));});
-  return out;
-}
-function glStop(){GL.anims.forEach(function(x){x.cancel();});GL.nodes.forEach(function(n){n.remove();});GL.anims=[];GL.nodes=[];}
-function glBefore(){
-  var now=glSig();if(now.sig===GL.sig)return null;var was=GL.sig?{view:GL.view,keys:GL.keys,sel:GL.sel,first:GL.first,year:GL.year}:null;
-  for(var p in now)GL[p]=now[p];
-  if(!was||state.tool||document.hidden||!svg.animate)return null;
-  var box=glBox(was.view),r=glRect(box);if(!r.w||!r.h)return null;
-  glStop();
-  var ghost=document.createElement("div");ghost.className="gl-ghost";ghost.setAttribute("aria-hidden","true");ghost.style.cssText="left:"+r.x+"px;top:"+r.y+"px;width:"+r.w+"px;height:"+r.h+"px";
-  ghost.innerHTML=box.outerHTML.replace(/ id="([^"]+)"/g,' id="gl-$1"').replace(/url\((&quot;|")?#/g,"url($1#gl-").replace(/(href=")#/g,"$1#gl-");
-  ghost.firstElementChild.style.cssText="width:"+r.w+"px;height:"+r.h+"px;margin:0;display:"+(was.view==="year"?"grid":"block");
-  return {was:was,now:now,old:glSlats(was),ghost:ghost};
-}
-function glAfter(g){if(g)Promise.resolve().then(function(){glRun(g);});}
-function glRun(g){
-  var box=glBox(g.now.view);if(!box.getBoundingClientRect().width)return;
-  function go(el,frames,o){var an=el.animate(frames,Object.assign({duration:GLMS,easing:GLEASE,fill:"both"},o||{}));GL.anims.push(an);return an;}
-  document.body.appendChild(g.ghost);GL.nodes.push(g.ghost);
-  var done;
-  if(RM){done=go(g.ghost,[{opacity:1},{opacity:0}],{duration:200});done.onfinish=glStop;return;}
-  var from=LV.indexOf(g.was.view),to=LV.indexOf(g.now.view),dir=from===to?(g.now.first>g.was.first?1:-1):0,zoom=to>from?.965:to<from?1.035:1;
-  var inT=dir?"translateX("+dir*26+"px)":"scale("+zoom+")",outT=dir?"translateX("+-dir*26+"px)":"scale("+(2-zoom)+")";
-  go(g.ghost,[{opacity:1,transform:"none"},{opacity:0,transform:outT,offset:.42},{opacity:0,transform:outT}]);
-  done=go(box,[{opacity:0,transform:inT},{opacity:0,transform:inT,offset:.3},{opacity:1,transform:"none"}]);done.onfinish=glStop;
-  var neu=glSlats(g.now),src=neu.map(function(n){
-    var same=g.old.filter(function(o){return o.k===n.k;}).sort(function(a,b){return b.r.w*b.r.h-a.r.w*a.r.h;})[0];if(same)return same.r;
-    if(n.k.length===10){var t=g.old.filter(function(o){return o.k===n.k.slice(0,7);})[0];if(t)return {x:t.r.x+t.r.w*(+n.k.slice(8)-1)/31,y:t.r.y,w:Math.max(2,t.r.w/31),h:t.r.h};return null;}
-    var mine=g.old.filter(function(o){return o.k.slice(0,7)===n.k;});if(!mine.length)return null;
-    var x0=Math.min.apply(null,mine.map(function(o){return o.r.x;})),y0=Math.min.apply(null,mine.map(function(o){return o.r.y;}));
-    return {x:x0,y:y0,w:Math.max.apply(null,mine.map(function(o){return o.r.x+o.r.w;}))-x0,h:Math.max.apply(null,mine.map(function(o){return o.r.y+o.r.h;}))-y0};
-  });
-  var hit=[];src.forEach(function(s,i){if(s)hit.push(i);});
-  neu.forEach(function(n,i){
-    var s=src[i];
-    if(!s){ /* slats with no earlier self slide out from their nearest neighbour, or along with the travel */
-      if(hit.length){var j=hit.reduce(function(a,b){return Math.abs(b-i)<Math.abs(a-i)?b:a;});var q=src[j];s={x:q.x+(i<j?0:q.w),y:q.y,w:1,h:q.h};}
-      else s={x:n.r.x+dir*n.r.w*1.6,y:n.r.y,w:n.r.w,h:n.r.h};
-    }
-    var d=document.createElement("i");d.className="gl-slat"+(g.now.view==="year"?" tile":"");d.setAttribute("aria-hidden","true");document.body.appendChild(d);GL.nodes.push(d);
-    var A={left:s.x+"px",top:s.y+"px",width:s.w+"px",height:s.h+"px"},B={left:n.r.x+"px",top:n.r.y+"px",width:n.r.w+"px",height:n.r.h+"px"},late=Math.min(60,i*7);
-    go(d,[A,B],{duration:GLMS*.82,delay:late});
-    go(d,[{opacity:0,backgroundPosition:"0% 0%"},{opacity:1,offset:.14},{opacity:.95,offset:.6},{opacity:0,backgroundPosition:"0% 100%"}],{easing:"linear"});
-  });
-}
+function drawBoard(){drawBoard0();renderSpans();}
 function drawBoard0(){
   document.body.classList.toggle("yv",state.view==="year");
   document.body.classList.toggle("dv",state.view==="day");
@@ -616,7 +562,7 @@ function zoomFrom(){
   var g=geo;if(!g||g.day)return null;var x=g.G+(state.sel-1)*g.pitch+g.pitch/2;return {fx:x/g.W,fy:0,s:Math.max(.12,g.sw/(Math.min(118,g.W*.22)))};
 }
 function animEl(){return state.view==="year"?$("yearView"):svg;}
-function anim(el,cls){return; /* the glide in drawBoard replaces these */["zin","zout","slideL","slideR"].forEach(function(c){el.classList.remove(c);});void el.getBoundingClientRect();el.classList.add(cls);}
+function anim(el,cls){if(RM||!el)return;["zin","zout","slideL","slideR"].forEach(function(c){el.classList.remove(c);});void el.getBoundingClientRect();el.classList.add(cls);}
 function playZoom(z){if(!z)return;var el=animEl();el.style.transformOrigin=(z.fx*100).toFixed(1)+"% "+((z.fy||0)*100)+"%";el.style.setProperty("--zs",Math.min(.9,z.s).toFixed(3));anim(el,"zin");}
 function playOut(){var el=animEl(),g=geo,fx=.5;if(state.view==="year"){var b=document.querySelector('#yearView .ym.hl');if(b){var r=b.getBoundingClientRect(),w=$("yearView").getBoundingClientRect();fx=(r.left+r.width/2-w.left)/Math.max(1,w.width);}}else if(g&&!g.day)fx=(g.G+(state.sel-.5)*g.pitch)/g.W;el.style.transformOrigin=(fx*100).toFixed(1)+"% 0";anim(el,"zout");}
 function playSlide(dir){anim(animEl(),dir>0?"slideL":"slideR");}
@@ -3131,10 +3077,9 @@ var MARK={d:"M688.0 338.0 670.0 390.0 635.0 457.0 625.0 490.0 619.0 531.0 620.0 
 
 /* the Glasspiece mark: eight slats and the black shape that makes a G. markGroup draws it in poster colours. */
 var mkN=0;
-function markGroup(x,y,h,fg,fill,line){return '<g transform="translate('+x+' '+y+') scale('+(h/100).toFixed(4)+')"><path fill="'+fg+'" d="M72 7.3L72 17Q72 21 76 21L87 21Q94.500 21 95.800 28.500L97.700 41Q98.200 46 93 46L50 46L50 67L72 67L72 92.7A48 48 0 1 1 72 7.3Z"/></g>';}
-function markGroupOld(x,y,h,fg,fill,line){var s=h/MARK.H,id="mkp"+(++mkN),c="",i;for(i=0;i<8;i++)c+='<rect x="'+MARK.P*i+'" y="0" width="'+MARK.W+'" height="'+MARK.H+'" rx="'+MARK.W/2+'"/>';
+function markGroup(x,y,h,fg,fill,line){var s=h/MARK.H,id="mkp"+(++mkN),c="",i;for(i=0;i<8;i++)c+='<rect x="'+MARK.P*i+'" y="0" width="'+MARK.W+'" height="'+MARK.H+'" rx="'+MARK.W/2+'"/>';
   return '<g transform="translate('+x+' '+y+') scale('+s.toFixed(4)+')"><defs><clipPath id="'+id+'">'+c+'</clipPath></defs><g fill="'+fill+'">'+c+'</g><g clip-path="url(#'+id+')"><path fill="'+fg+'" fill-rule="evenodd" d="'+MARK.d+'"/></g>'+(line?'<g fill="none" stroke="'+line+'" stroke-width="10">'+c+'</g>':'')+'</g>';}
-function markW(h){return h;}
+function markW(h){return h*MARK.w/MARK.H;}
 function openAbout(){var a=$("about");if(!a.hidden&&!a._shut)return;state.aboutPrev=document.activeElement;reveal(a);document.body.classList.add("more-open");$("aboutClose").focus({preventScroll:true});}
 function closeAbout(){var a=$("about");if(a.hidden||a._shut)return;shut(a);if($("more").hidden||$("more")._shut)document.body.classList.remove("more-open");if(state.aboutPrev&&state.aboutPrev.focus)state.aboutPrev.focus({preventScroll:true});}
 function reloadAll(){placeSync();state.editing=null;state.hover=null;clearSel();state.copyOpen=false;state.moving=null;loadRange();drawBoard();renderDetail();renderSheet();refresh();renderAgenda();renderSearch();}
@@ -3204,7 +3149,7 @@ function paintLens(){
   var lt=$("lgInk");if(lt)lt.textContent=state.lens==="committed"?"Wider black = more committed time":state.lens==="open"?"Wider black = more open time":"Black = your planned blocks · wider = busier";
 }
 $("moreBtn").addEventListener("click",openMore);
-$("aboutBtn").addEventListener("click",openAbout);$("aboutTour").addEventListener("click",function(){closeAbout();startTour();});$("aboutClose").addEventListener("click",closeAbout);$("about").addEventListener("click",function(e){if(e.target===$("about"))closeAbout();});
+$("aboutBtn").addEventListener("click",openAbout);$("aboutClose").addEventListener("click",closeAbout);$("about").addEventListener("click",function(e){if(e.target===$("about"))closeAbout();});
 $("moreClose").addEventListener("click",closeMore);
 $("more").addEventListener("click",function(e){if(e.target===$("more")){closeMore();return;}detailClick(e);});
 
