@@ -1035,14 +1035,18 @@ body .hrow2 .ttl h1 .t-s:not(#_){display:block;margin-top:4px;font-stretch:100%;
 body .slate .sl-card.pic:not(#_){background-size:cover;background-repeat:no-repeat;border-color:rgba(255,255,255,.7)}
 body .slate:not(.slim) .sl-card.pic:not(#_){height:232px;padding:8px;gap:0;justify-content:space-between;cursor:pointer}
 body .slate.haspic:not(.slim) .sl-stack{height:calc(232px + (var(--n,1) - 1) * 10px)}
-.slate:not(.slim) .sl-pane,.sl-card.pic.sl-empty .sl-h,.sl-card.pic.sl-empty .sl-p,.sl-card.pic.sl-empty .sl-f{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 14px rgba(10,12,20,.16)}
+.slate:not(.slim) .sl-pane,.sl-card.pic.sl-empty .sl-h,.sl-card.pic.sl-empty .sl-p,.sl-card.pic.sl-empty .sl-f{background:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(9px) saturate(1.4) brightness(1.15);backdrop-filter:blur(9px) saturate(1.4) brightness(1.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.28),0 4px 14px rgba(10,12,20,.14)}
 .slate:not(.slim) .sl-pane{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:8px 10px 6px;cursor:default}
-.slate:not(.slim) .sl-card.pic .sl-h{align-items:center;align-self:stretch;min-height:36px;padding:0 4px 0 10px;border-radius:12px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#14130f}
+.slate:not(.slim) .sl-card.pic .sl-h{align-items:center;align-self:stretch;min-height:36px;padding:0 4px 0 10px;border-radius:12px;background:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(9px) saturate(1.4) brightness(1.15);backdrop-filter:blur(9px) saturate(1.4) brightness(1.15);color:#14130f;white-space:nowrap;letter-spacing:.07em;gap:8px}
+.slate .sl-card.pic .sl-fold{font-size:0!important;width:36px;min-height:36px;padding:0!important;flex:none}.slate .sl-card.pic .sl-fold::after{content:'▴';font-size:15px}
+.slate .sl-card.pic .sl-n{flex:none}
+@media (max-width:389px){.slate .sl-card.pic .sl-pre{display:none}}
+.slate .sl-card.pic .sl-sc{min-width:0;overflow:hidden;text-overflow:ellipsis}.slate .sl-card.pic .sl-fold{letter-spacing:.07em;white-space:nowrap;padding:0 4px}
 @media (max-width:359px){.slate .sl-card.pic .sl-h{letter-spacing:.03em;gap:6px;font-size:11px;white-space:nowrap}.slate .sl-card.pic .sl-fold{letter-spacing:.03em;padding:0 4px}}
 .slate .sl-card.pic .sl-n{margin-left:auto}.slate .sl-card.pic .sl-fold{margin-left:0;color:inherit}
 .sl-picb{flex:none;width:36px;height:36px;display:grid;place-items:center;border:0;padding:0;background:none;color:#14130f;cursor:pointer}
 .slate.slim .sl-card.pic:not(.sl-empty){height:62px;padding:6px}
-.slate.slim .sl-pane{display:flex;align-items:center;height:100%;border-radius:13px;background:rgba(255,255,255,.8);padding:0 8px 0 4px;margin-right:52px}
+.slate.slim .sl-pane{display:flex;align-items:center;height:100%;border-radius:13px;background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(8px) brightness(1.15);backdrop-filter:blur(8px) brightness(1.15);padding:0 8px 0 4px;margin-right:52px}
 .slate.slim .sl-pane .sl-b{flex:1;min-width:0}.slate.slim .sl-picb{display:none}
 body .slate.slim.haspic .sl-stack{height:calc(62px + (var(--n,1) - 1) * 4px)}
 body .slate.slim .sl-empty.pic:not(#_):not(#__){height:64px;border-style:solid;padding:8px}
@@ -1050,6 +1054,15 @@ body .slate.slim.haspic:has(.sl-empty) .sl-stack{height:64px}
 body .slate .sl-empty.pic .sl-f{border-radius:14px;justify-content:center}
 .slate:not(.slim) .sl-card.pic.sl-empty{justify-content:flex-end;gap:6px}
 .slate:not(.slim) .sl-empty.pic .sl-p{flex:none;border-radius:12px;padding:8px 10px;color:#14130f}
+body .slate .sl-card.pic .sl-tx b{color:#111014;text-shadow:0 0 10px rgba(255,255,255,.65)}
+body .slate .sl-card.pic .sl-tx small,body .slate .sl-card.pic .sl-hint,body .slate .sl-card.pic .sl-cnt{color:#1d1d26;text-shadow:0 0 8px rgba(255,255,255,.7)}
+body .slate .sl-card.pic:not(#_) .sl-pane :is(.sl-f button,.sl-chk:not([aria-pressed="true"])){background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85);border-color:transparent}
+body .slate .sl-card.pic.dkp:not(#_) .sl-pane,body .slate .sl-card.pic.dkh:not(#_) .sl-h,body .slate .sl-card.pic.sl-empty.dkp:not(#_) :is(.sl-h,.sl-p,.sl-f){background:rgba(14,16,24,.3);-webkit-backdrop-filter:blur(9px) saturate(1.3);backdrop-filter:blur(9px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.2)}
+body .slate .sl-card.pic.dkh:not(#_) .sl-h,body .slate .sl-card.pic.dkh:not(#_) .sl-h *{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+body .slate .sl-card.pic.dkp:not(#_) .sl-pane :is(.sl-tx b,.sl-tx small,.sl-hint,.sl-cnt,.sl-f button){color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+body .slate .sl-card.pic.sl-empty.dkp:not(#_) :is(.sl-p,.sl-add){color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+body .slate .sl-card.pic.dkp:not(#_) .sl-pane :is(.sl-f button,.sl-chk:not([aria-pressed="true"])){background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
+body .slate .sl-card.pic.dkp .sl-dots i{background:rgba(255,255,255,.4)}body .slate .sl-card.pic.dkp .sl-dots i.on{background:#fff}
 body .owcard.art .ow-pics:not(#_){position:absolute;top:10px;right:10px;z-index:4;width:44px;min-height:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:22px;background:rgba(255,255,255,.82);color:#14130f;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .pk{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(14,16,24,0);transition:background .4s ease}
 .pk.in{background:rgba(14,16,24,.42)}
@@ -1070,7 +1083,7 @@ body .owcard.art .ow-pics:not(#_){position:absolute;top:10px;right:10px;z-index:
 .pk-add b{display:block;font-size:26px;font-weight:500}.pk-add input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .pk-add:focus-within{outline:2px solid #3b6fd8}
 </style>
-<script src="app.js?v=ea2f848cb4"></script>
+<script src="app.js?v=9ca889e8b7"></script>
 
 </body>
 </html>
