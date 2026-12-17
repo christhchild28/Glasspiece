@@ -3684,3 +3684,49 @@ paintSky();setInterval(paintSky,60000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)paintSky();});
 document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
 })();
+
+/* rolled-up menu: a magnifying lens. Safari cannot bend what is behind an element,
+   so the lens shows its own enlarged copy of the page: a centre at 1.18x and a rim at 1.5x. */
+(function(){
+  var bar=document.querySelector(".dock"),fold=bar&&bar.querySelector(".dk-fold");if(!fold||!bar.attachShadow)return;
+  var host=document.createElement("div");host.className="dk-lens";host.setAttribute("aria-hidden","true");host.setAttribute("inert","");
+  bar.insertBefore(host,bar.firstChild);
+  var root=host.attachShadow({mode:"open"}),layers=[],timer=0,raf=0,on=false,settle=0;
+  function background(){var s=getComputedStyle(document.body),h=getComputedStyle(document.documentElement);
+    var c=s.backgroundColor;if(c==="rgba(0, 0, 0, 0)")c=h.backgroundColor;if(c==="rgba(0, 0, 0, 0)")c="#eceaf0";
+    return {color:c,image:s.backgroundImage!=="none"?s.backgroundImage:h.backgroundImage};}
+  function copy(){
+    var body=document.createElement("body");body.className=document.body.className;
+    [].forEach.call(document.body.attributes,function(a){if(a.name!=="class")body.setAttribute(a.name,a.value);});
+    [].forEach.call(document.body.children,function(n){
+      if(n===bar||n.tagName==="SCRIPT"||n.tagName==="STYLE"||n.hidden)return;
+      var c=n.cloneNode(true),from=n.querySelectorAll("canvas"),to=c.querySelectorAll("canvas");
+      [].forEach.call(from,function(v,i){if(to[i]&&v.width&&v.height)try{to[i].getContext("2d").drawImage(v,0,0);}catch(e){}});
+      [].forEach.call(c.querySelectorAll("script"),function(x){x.remove();});body.appendChild(c);});
+    return body;}
+  function build(){
+    if(!on)return;var css="";[].forEach.call(document.querySelectorAll("style"),function(s){css+=s.textContent;});
+    root.textContent="";var st=document.createElement("style");
+    st.textContent=css+"\n.lz{position:absolute;inset:0;overflow:hidden;border-radius:50%}.lz.rim{-webkit-mask:radial-gradient(circle closest-side,transparent 62%,#000 82%);mask:radial-gradient(circle closest-side,transparent 62%,#000 82%)}"+
+      ".stage{position:absolute;left:0;top:0;transform-origin:0 0}.stage>body{display:block;position:absolute;left:0;margin:0;background:none!important;min-height:0!important}.stage *{animation:none!important;transition:none!important}";
+    root.appendChild(st);layers=[];var bg=background(),w=document.documentElement.clientWidth;
+    [[1.2,"mid"],[1.42,"rim"]].forEach(function(k){var lz=document.createElement("div"),stage=document.createElement("div"),b=copy();
+      lz.className="lz "+k[1];lz.style.backgroundColor=bg.color;stage.className="stage";stage.style.width=w+"px";stage.style.height=window.innerHeight+"px";
+      var cs=getComputedStyle(document.body);b.style.width=cs.width;b.style.padding=cs.padding;b.style.marginLeft=document.body.getBoundingClientRect().left+"px";
+      stage.appendChild(b);lz.appendChild(stage);root.appendChild(lz);layers.push({s:k[0],stage:stage,body:b});});
+    move();}
+  function move(){
+    raf=0;if(!on)return;var r=bar.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,half=r.height/2,y=document.body.getBoundingClientRect().top;
+    layers.forEach(function(l){l.body.style.top=y+"px";l.stage.style.transform="translate("+(half-l.s*cx)+"px,"+(half-l.s*cy)+"px) scale("+l.s+")";});}
+  function soon(){if(on&&!raf)raf=requestAnimationFrame(move);}
+  function later(ms){if(!on)return;clearTimeout(timer);timer=setTimeout(build,ms||180);}
+  function sync(){
+    var want=bar.classList.contains("folded");if(want===on)return;on=want;clearTimeout(settle);
+    if(on)settle=setTimeout(function(){build();host.classList.add("in");},560);
+    else{host.classList.remove("in");root.textContent="";layers=[];}}
+  new MutationObserver(sync).observe(bar,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(function(list){if(!on)return;for(var i=0;i<list.length;i++){var t=list[i].target;if(t!==bar&&!bar.contains(t)){later();return;}}})
+    .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class","hidden","style","d","fill","transform","aria-pressed"]});
+  window.addEventListener("scroll",soon,{passive:true});window.addEventListener("resize",function(){later(120);});
+  sync();
+})();
