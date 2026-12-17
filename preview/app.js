@@ -894,13 +894,70 @@ function sheetGhost(box,T){
   var a=gh.animate([{transform:"none",opacity:1,backgroundColor:"rgba(250,250,253,.96)",offset:0},{transform:tf,opacity:1,backgroundColor:T.isNew?"rgba(250,250,253,.96)":"#141211",offset:.7},{transform:tf,opacity:0,backgroundColor:T.isNew?"rgba(250,250,253,.96)":"#141211",offset:1}],{duration:D,easing:"cubic-bezier(.55,0,.15,1)",fill:"forwards"});
   a.onfinish=done;setTimeout(done,D+250);}
 var riseT=0;
+/* New block is summoned from the + as a bead of liquid glass and poured back into it.
+   The shape is driven by damped springs sampled into Web Animations keyframes (no library). */
+var LQ={open:760,shut:680,n:46,from:null,live:[]};
+function lqSpring(ms,w,z){if(ms<=0)return 0;z=Math.min(z,.999);var t=ms/1000,wd=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(wd*t)+z*w/wd*Math.sin(wd*t));}
+function lqBead(){var bar=document.querySelector(".dock"),b=bar&&(bar.classList.contains("folded")?bar:$("dkAdd"));var r=b&&b.getBoundingClientRect();
+  if(!r||!r.width)return {l:innerWidth/2-24,t:innerHeight-72,w:48,h:48};var s=Math.min(r.width,r.height);return {l:r.left+r.width/2-s/2,t:r.top+r.height/2-s/2,w:s,h:s};}
+function lqStop(){LQ.live.forEach(function(f){f();});LQ.live=[];}
+/* the shape at time ms of a journey from the bead (p=0) to the sheet (p=1) */
+function lqShape(A,B,ms,D,back){
+  var k=back?1.08:1,py,ph,pw,pr,end=Math.min(1,Math.max(0,(ms-D*.82)/(D*.18)));
+  py=lqSpring(ms*k,11.5,.86);ph=lqSpring((ms-(back?40:30))*k,10.5,.82);pw=lqSpring((ms-(back?0:85))*k,10,back?.9:.74);pr=lqSpring((ms-190)*k,8,1);
+  py+=(1-py)*end;ph+=(1-ph)*end;pw+=(1-pw)*end;pr+=(1-pr)*end;
+  if(back){py=1-lqSpring((ms-90),11.5,.88);ph=1-lqSpring((ms-20),11.5,.9);pw=1-lqSpring(ms,13,.92);pr=1-lqSpring(ms-40,12,1);py*=1-end;ph*=1-end;pw*=1-end;pr*=1-end;}
+  var w=A.w+(B.w-A.w)*pw,h=A.h+(B.h-A.h)*ph,cx=A.l+A.w/2+(B.l+B.w/2-A.l-A.w/2)*pw,cy=A.t+A.h/2+(B.t+B.h/2-A.t-A.h/2)*py;
+  var round=Math.min(w,h)/2,q=Math.max(0,Math.min(1,pr)),rad=round*(1-q)+26*q,low=rad*(1-q),dome=1+.55*(1-q)*Math.min(1,Math.max(0,py*3));
+  return {l:cx-w/2,t:cy-h/2,w:w,h:h,r:rad,rv:Math.min(rad*dome,h*.62),rb:low,bv:Math.min(low,h*.38)};}
+function lqRound(S){var a=lqPx(S.r),b=lqPx(S.rb),c=lqPx(S.rv),d=lqPx(S.bv);return a+" "+a+" "+b+" "+b+" / "+c+" "+c+" "+d+" "+d;}
+function lqPx(v){return v.toFixed(1)+"px";}
+function lqClip(S,B){return "inset("+lqPx(S.t-B.t)+" "+lqPx(B.l+B.w-S.l-S.w)+" "+lqPx(B.t+B.h-S.t-S.h)+" "+lqPx(S.l-B.l)+" round "+lqRound(S)+")";}
+function lqFrames(A,B,D,back){var drop=[],clip=[],i;
+  for(i=0;i<=LQ.n;i++){var o=i/LQ.n,S=lqShape(A,B,o*D,D,back);
+    drop.push({offset:o,left:lqPx(S.l),top:lqPx(S.t),width:lqPx(S.w),height:lqPx(S.h),borderRadius:lqRound(S)});
+    clip.push({offset:o,clipPath:lqClip(S,B)});}
+  return {drop:drop,clip:clip};}
+function lqDrop(){var d=document.createElement("i");d.className="liq";d.setAttribute("aria-hidden","true");document.body.appendChild(d);return d;}
+function lqPulse(){var b=$("dkAdd");if(b&&b.animate)b.animate([{transform:"scale(1)"},{transform:"scale(1.16)",offset:.35},{transform:"scale(.96)",offset:.7},{transform:"scale(1)"}],{duration:520,easing:"ease-in-out",composite:"add"});}
+function lqWants(){return !!(state.blk&&state.blk.mode==="new")&&!RM&&!!Element.prototype.animate;}
+function lqOpen(box){
+  if(box.hidden||!state.blk)return;lqStop();
+  var rc=box.getBoundingClientRect(),B={l:rc.left,t:rc.top,w:rc.width,h:rc.height},board=!!(sheetOrig&&sheetOrig.board),A=(board&&originRect(false))||lqBead(),D=LQ.open,F=lqFrames(A,B,D,false),drop=lqDrop(),an=[];
+  box._lq={board:board};drop.style.zIndex=45;var z=setTimeout(function(){drop.style.zIndex=19;},140);
+  an.push(drop.animate(F.drop,{duration:D,fill:"both"}));
+  an.push(drop.animate([{opacity:1,backgroundColor:"rgba(255,255,255,.98)"},{opacity:1,backgroundColor:"rgba(250,250,253,.42)",offset:.3},{opacity:1,offset:.62},{opacity:0,backgroundColor:"rgba(250,250,253,.9)"}],{duration:D,fill:"both"}));
+  an.push(box.animate(F.clip,{duration:D,fill:"backwards"}));
+  an.push(box.animate([{opacity:0},{opacity:0,offset:.16},{opacity:1,offset:.48},{opacity:1}],{duration:D,fill:"backwards"}));
+  [].forEach.call(box.children,function(c,i){an.push(c.animate([{opacity:0,transform:"translateY(16px)",filter:"blur(6px)"},{opacity:1,transform:"none",filter:"blur(0px)"}],{duration:460,delay:170+Math.min(i,6)*38,easing:"cubic-bezier(.22,1,.36,1)",fill:"backwards"}));});
+  lqPulse();
+  var done=function(){clearTimeout(z);clearTimeout(t);drop.remove();an.forEach(function(x){x.cancel();});LQ.live=LQ.live.filter(function(f){return f!==done;});},t=setTimeout(done,D+120);
+  LQ.live.push(done);}
+function lqClose(box){
+  lqStop();
+  var rc=box.getBoundingClientRect(),B={l:rc.left,t:rc.top,w:rc.width,h:rc.height},board=box._lq&&box._lq.board,A=(board&&originRect(true))||lqBead(),D=LQ.shut,F=lqFrames(A,B,D,true),sc=box.scrollTop;
+  box._lq=null;
+  var gh=box.cloneNode(true);gh.removeAttribute("id");gh.hidden=false;gh.className="sheet ghost lq";gh.setAttribute("aria-hidden","true");gh.inert=true;
+  gh.querySelectorAll("[id]").forEach(function(n){n.removeAttribute("id");});gh.querySelectorAll("input,textarea,select,button,a,summary").forEach(function(n){n.tabIndex=-1;});
+  var from=box.querySelectorAll("input,textarea"),to=gh.querySelectorAll("input,textarea");[].forEach.call(from,function(v,i){if(to[i])to[i].value=v.value;});
+  gh.style.cssText="position:fixed;left:"+lqPx(rc.left)+";top:"+lqPx(rc.top)+";width:"+lqPx(rc.width)+";height:"+lqPx(rc.height)+";bottom:auto;margin:0;max-height:none;animation:none";
+  var drop=lqDrop();drop.style.zIndex=19;document.body.appendChild(gh);gh.scrollTop=sc;
+  [].forEach.call(gh.children,function(c){c.animate([{opacity:1,transform:"none",filter:"blur(0px)"},{opacity:0,transform:"translateY(10px)",filter:"blur(5px)"}],{duration:200,easing:"ease-in",fill:"forwards"});});
+  drop.animate(F.drop,{duration:D,fill:"both"});
+  drop.animate([{opacity:1,backgroundColor:"rgba(250,250,253,.9)"},{opacity:1,backgroundColor:"rgba(250,250,253,.42)",offset:.45},{opacity:1,backgroundColor:"rgba(255,255,255,.98)",offset:.84},{opacity:0,backgroundColor:"rgba(255,255,255,.98)"}],{duration:D,fill:"both"});
+  gh.animate(F.clip,{duration:D,fill:"both"});
+  gh.animate([{opacity:1},{opacity:1,offset:.2},{opacity:0,offset:.55},{opacity:0}],{duration:D,fill:"both"});
+  var z=setTimeout(function(){drop.style.zIndex=45;},D*.62),p=setTimeout(lqPulse,D*.72);
+  var done=function(){clearTimeout(z);clearTimeout(p);clearTimeout(t);drop.remove();gh.remove();LQ.live=LQ.live.filter(function(f){return f!==done;});},t=setTimeout(done,D+120);
+  LQ.live.push(done);}
+
 function renderSheet(){
   var box=$("sheet"),a=selHours(),s="";
   var show=state.blk||state.newAct||state.toast||state.intEd||state.spEd;
-  var was=!box.hidden,hadForm=was&&!!box.querySelector("form"),formOn=!!(state.blk||state.spEd||state.intEd||state.newAct);if(was&&!RM&&!ghostOff&&box.firstElementChild&&(!show||(hadForm&&!formOn)))sheetGhost(box,hadForm&&!formOn?originRect(true):null);
+  var was=!box.hidden,hadForm=was&&!!box.querySelector("form"),formOn=!!(state.blk||state.spEd||state.intEd||state.newAct);if(was&&!RM&&!ghostOff&&box.firstElementChild&&(!show||(hadForm&&!formOn))){if(box._lq&&!(state.blk||state.spEd||state.intEd||state.newAct))lqClose(box);else{box._lq=null;sheetGhost(box,hadForm&&!formOn?originRect(true):null);}}
   if(show&&state.blk)lastBlk={date:state.blk.date,s:state.blk.s,e:state.blk.e,isNew:state.blk.mode==="new"};
   box.hidden=!show;document.body.classList.toggle("has-sheet",!!show);
-  if(show&&!was&&!RM){box.classList.remove("rise");void box.offsetWidth;box.classList.add("rise");clearTimeout(riseT);riseT=setTimeout(function(){box.classList.remove("rise");},900);}
+  if(show&&lqWants()&&(!was||!hadForm)){box.classList.remove("rise");Promise.resolve().then(function(){lqOpen(box);});}else if(show&&!was&&!RM){box.classList.remove("rise");void box.offsetWidth;box.classList.add("rise");clearTimeout(riseT);riseT=setTimeout(function(){box.classList.remove("rise");},900);}
   if(show&&!was&&performance.now()-touchUpAt<80)ghostAt=performance.now();/* opened by a touch: its follow-up click is coming */
   if(!show){box.innerHTML="";return;}
   if(state.toast)s+='<div class="toast" role="status"><span>'+state.toast.msg+'</span>'+(state.toast.undo&&state.undo?'<button type="button" data-sh="undo">Undo</button>':'')+'</div>';
