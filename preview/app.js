@@ -1222,7 +1222,7 @@ function tmClose(){tmBusy="";if(!tmEl||tmEl.hidden||tmEl._shut)return;if(tmPill&
     var seg=document.querySelector(".lvseg"),thumb=el("i","lv-thumb");thumb.setAttribute("aria-hidden","true");seg.insertBefore(thumb,seg.firstChild);
     function place(){var b=seg.querySelector('[aria-pressed="true"]');thumb.style.opacity=b?1:0;if(!b||!b.offsetWidth)return;thumb.style.width=b.offsetWidth+"px";thumb.style.height=b.offsetHeight+"px";thumb.style.top=b.offsetTop+"px";thumb.style.transform="translateX("+b.offsetLeft+"px)";}
     new MutationObserver(place).observe(seg,{subtree:true,attributes:true,attributeFilter:["aria-pressed"]});
-    window.addEventListener("resize",place);if(document.fonts)document.fonts.ready.then(place);place();requestAnimationFrame(function(){seg.classList.add("glide");});
+    (function(){var lw=innerWidth;window.addEventListener("resize",function(){if(innerWidth!==lw){lw=innerWidth;place();}});})();if(document.fonts)document.fonts.ready.then(place);place();requestAnimationFrame(function(){seg.classList.add("glide");});
     /* views and dates: the old one recedes, then the new one settles in */
     var col=document.querySelector(".board-col"),h1=document.querySelector("header h1"),run=null,pass=false;
     function stage(){return [].filter.call(col.children,function(x){return x!==seg&&!x.hidden;}).concat([document.getElementById("detail")||document.querySelector("section.detail"),$("agenda"),h1]).filter(Boolean);}
@@ -1288,7 +1288,7 @@ function tmClose(){tmBusy="";if(!tmEl||tmEl.hidden||tmEl._shut)return;if(tmPill&
     function plusSync(){var on=sheetUp();plus.classList.toggle("x",on);plus.setAttribute("aria-label",on?"Close":"Add an event");plus.setAttribute("aria-expanded",String(on));}
     if(sheet){new MutationObserver(plusSync).observe(sheet,{attributes:true,attributeFilter:["hidden"],childList:true});plusSync();}
     plus.addEventListener("click",function(){if(sheetUp()){var c=sheet.querySelector('[aria-label="Close"]')||sheet.querySelector(".xclose:not(.sm)");if(c)c.click();else closeBlock();return;}if(state.tool)closeTool();if(timerUp())tmClose();if(state.blk)closeBlock();if(state.view==="year")setLevel("day",state.anchor,null);openBlock({from:plus});});
-    window.addEventListener("resize",dockSync);dockSync();requestAnimationFrame(function(){bar.classList.add("glide");});if(document.fonts)document.fonts.ready.then(dockSync);
+    (function(){var lw=innerWidth;window.addEventListener("resize",function(){if(innerWidth!==lw){lw=innerWidth;dockSync();}});})();dockSync();requestAnimationFrame(function(){bar.classList.add("glide");});if(document.fonts)document.fonts.ready.then(dockSync);
   })();
   tmEl.addEventListener("click",function(e){
     if(e.target===tmEl){tmClose();return;}
@@ -3490,9 +3490,9 @@ $("moreClose").addEventListener("click",closeMore);
 $("more").addEventListener("click",function(e){if(e.target===$("more")){closeMore();return;}detailClick(e);});
 
 var lastW=0,lastH=0;
-function onResize(){var w=Math.floor(wrap.clientWidth),h=window.innerHeight;if(w===lastW&&h===lastH)return;lastW=w;lastH=h;drawBoard();}
+function onResize(){var w=Math.floor(wrap.clientWidth),h=window.innerHeight;if(w===lastW&&lastH&&Math.abs(h-lastH)<140)return;lastW=w;lastH=h;drawBoard();}
 if(window.ResizeObserver)new ResizeObserver(onResize).observe(wrap);
-window.addEventListener("resize",onResize);window.addEventListener("resize",fitTitle);window.addEventListener("orientationchange",onResize);
+window.addEventListener("resize",onResize);(function(){var lw=innerWidth;window.addEventListener("resize",function(){if(innerWidth!==lw){lw=innerWidth;fitTitle();}});})();window.addEventListener("orientationchange",onResize);
 
 /* ---------- v5 spans: things that run over several days, drawn as a band under the glass ----------
    A span is {id,a,b,t,g?,i?,src?,cal?,nt?}: first day, last day (both inclusive), title,
