@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Glasspiece motion preview</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;min-height:100dvh;background:linear-gradient(165deg,#e3e3ea,#dcdde8 60%,#c6c0de);font:600 14px/1.4 -apple-system,system-ui,sans-serif;color:#14130f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:24px 12px}
+h1{font-size:18px}p{max-width:330px;text-align:center;color:#55586c;font-weight:500}
+.seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.55)}
+.seg button{border:0;background:none;border-radius:999px;padding:10px 14px;font:inherit;color:#55586c}
+.seg button[aria-pressed="true"]{background:#14130f;color:#fff}
+.stage{width:100%;max-width:370px;height:120px;display:flex;align-items:center;justify-content:center}
+.bar{position:relative;height:68px;width:68px;border-radius:34px;overflow:hidden;background:linear-gradient(170deg,rgba(255,255,255,.85),rgba(240,240,247,.6));box-shadow:inset 0 1.5px 0 #fff,inset 0 0 16px 2px rgba(255,255,255,.7),0 18px 30px -14px rgba(40,44,90,.45),0 2px 6px rgba(40,44,90,.12)}
+.pill{position:absolute;top:8px;height:52px;border-radius:26px;background:#14130f;left:0;width:52px;opacity:0}
+.dot{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;background:#8b86d6;opacity:0;pointer-events:none}
+.bar button{position:absolute;top:8px;width:52px;height:52px;border:0;background:none;color:#3b3d4c;display:flex;align-items:center;justify-content:center;left:0}
+.bar button[aria-current="true"]{color:#fff}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#name{height:20px;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+</style></head><body>
+<h1>Menu bar motion</h1>
+<div class="seg" role="group" aria-label="Version"><button type="button" data-v="slide" aria-pressed="true">A · Pill travels</button><button type="button" data-v="center" aria-pressed="false">B · Choice to centre</button></div>
+<div class="stage"><div class="bar" id="bar"><i class="pill" id="pill"></i><i class="dot" id="dot"></i></div></div>
+<div id="name" aria-live="polite"></div>
+<p>Tap the arrow to unfold the bar, then tap the icons. Compare A and B. This is only a preview; the app is unchanged.</p>
+<script>
+var ICON={Today:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/>',Sky:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',Reflection:'<path d="M5 20v-7M12 20V4M19 20v-10"/>',Studio:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 8v8M12 10v4M15 7v10"/>',Timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5"/>',Fold:'<path d="M9 5l7 7-7 7"/>'};
+var bar=document.getElementById("bar"),pill=document.getElementById("pill"),dot=document.getElementById("dot"),label=document.getElementById("name");
+var names=["Today","Sky","Reflection","Studio","Timer"],open=false,sel=0,mode="slide",still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function S(v,k,d){return{x:v,v:0,to:v,k:k||260,d:d||22}}
+function step(s,dt){s.v+=((s.to-s.x)*s.k-s.v*s.d)*dt;s.x+=s.v*dt}
+var W=S(68,230,21),L=S(8,420,32),R=S(60,260,25),press=S(1,500,20),turn=S(0),dotT=1;
+function mk(n){var b=document.createElement("button");b.type="button";b.setAttribute("aria-label",n);b.innerHTML="<svg viewBox='0 0 24 24'>"+ICON[n]+"</svg>";bar.appendChild(b);return{el:b,n:n,x:S(8,300,24),s:S(.4,420,22),o:S(0,200,28)}}
+var items=names.map(mk),fold=mk("Fold");fold.o.x=fold.o.to=1;fold.s.x=fold.s.to=1;
+function layout(){var full=Math.min(352,innerWidth-24),slot=(full-16)/6;W.to=open?full:68;turn.to=open?180:0;
+ var order=items.map(function(_,i){return i});
+ if(mode==="center"){order=[];for(var k=-2;k<=2;k++)order.push((sel+k+5)%5)}
+ order.forEach(function(i,pos){var it=items[i],x=8+slot*pos+(slot-52)/2,on=open&&i===sel;
+  if(mode==="center"&&open&&Math.abs(x-it.x.to)>slot*2.5){it.x.x=x+(x>it.x.to?slot:-slot);it.o.x=0}
+  it.x.to=open?x:8;it.o.to=open?1:0;it.s.to=open?(on?1.18:1):.4;it.el.setAttribute("aria-current",on?"true":"false");it.el.tabIndex=open?0:-1;
+  if(on){var w=52,l=x;if(l>L.to){R.k=480;L.k=230}else{L.k=480;R.k=230}L.to=l;R.to=l+w}});
+ fold.x.to=open?full-60:8;fold.el.setAttribute("aria-label",open?"Fold the menu":"Open the menu");label.textContent=open?items[sel].n:""}
+function tap(x){dot.style.left=x+"px";dot.style.top="34px";dotT=0;press.v=-2.4}
+items.forEach(function(it,i){it.el.addEventListener("click",function(){if(!open)return;tap(it.x.x+26);sel=i;layout()})});
+fold.el.addEventListener("click",function(){tap(fold.x.x+26);open=!open;if(open){items.forEach(function(it,i){setTimeout(function(){if(open)layout.stag[i]=1},i*35)})}layout.stag={};layout()});
+layout.stag={};
+document.querySelector(".seg").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;mode=b.dataset.v;[].forEach.call(this.children,function(c){c.setAttribute("aria-pressed",String(c===b))});layout()});
+var last=performance.now();
+function frame(t){var dt=Math.min(.032,(t-last)/1000);last=t;
+ var all=[W,L,R,press,turn];items.concat(fold).forEach(function(i){all.push(i.x,i.s,i.o)});
+ all.forEach(function(s){if(still){s.x=s.to;s.v=0}else{step(s,dt/2);step(s,dt/2)}});
+ bar.style.width=Math.max(60,W.x)+"px";bar.style.transform="scale("+press.x+")";
+ pill.style.left=L.x+"px";pill.style.width=Math.max(30,R.x-L.x)+"px";pill.style.opacity=Math.max(0,Math.min(1,items[sel].o.x));
+ items.concat(fold).forEach(function(i){i.el.style.transform="translateX("+i.x.x+"px) scale("+i.s.x+")";i.el.style.opacity=Math.max(0,Math.min(1,i.o.x))});
+ fold.el.firstChild.style.transform="rotate("+turn.x+"deg)";fold.el.style.zIndex=2;
+ dotT+=dt*2.6;var q=Math.min(1,dotT);dot.style.opacity=still?0:.55*(1-q);dot.style.transform="scale("+(.3+q*1.3)+")";
+ requestAnimationFrame(frame)}
+addEventListener("resize",layout);layout();requestAnimationFrame(frame);
+</script></body></html>
