@@ -1134,7 +1134,21 @@ function tmClose(){tmBusy="";if(!tmEl||tmEl.hidden||tmEl._shut)return;if(tmPill&
     (function(){var acts=document.querySelector(".hact"),find=$("srchBtn"),row=document.querySelector(".hrow2"),nav=document.querySelector(".segrow .nav");
       if(acts&&find)acts.insertBefore(find,acts.lastElementChild);
       if(row&&nav){row.insertBefore(nav,$("moonbox"));var sr=find&&document.querySelector(".segrow");if(sr)sr.classList.add("moved");}
-      if(typeof fitTitle==="function")fitTitle();})();
+      if(typeof fitTitle==="function")fitTitle();
+      /* swipe the month to move in time; the arrows stay for keyboard and screen readers only */
+      var zone=row&&row.querySelector(".ttl"),h1=$("title");if(!zone||!nav)return;
+      var x0=0,y0=0,id=null,axis=0,dx=0;
+      function rest(){h1.style.transition="transform .42s cubic-bezier(.22,1,.36,1),opacity .3s";h1.style.transform="";h1.style.opacity="";}
+      zone.addEventListener("pointerdown",function(e){if(id!==null||state.tool||(e.pointerType==="mouse"&&e.button))return;id=e.pointerId;x0=e.clientX;y0=e.clientY;axis=0;dx=0;h1.style.transition="none";});
+      zone.addEventListener("pointermove",function(e){if(e.pointerId!==id)return;var mx=e.clientX-x0,my=e.clientY-y0;
+        if(!axis){if(Math.abs(mx)<8&&Math.abs(my)<8)return;axis=Math.abs(mx)>Math.abs(my)?1:2;if(axis===1)try{zone.setPointerCapture(id);}catch(x){}}
+        if(axis!==1)return;dx=mx;var pull=Math.sign(mx)*Math.min(56,Math.abs(mx)*.5);h1.style.transform="translateX("+pull+"px)";h1.style.opacity=String(1-Math.min(.45,Math.abs(mx)/300));});
+      function end(e){if(e.pointerId!==id)return;id=null;var go=e.type==="pointerup"&&axis===1&&Math.abs(dx)>=44,to=dx<0?"next":"prev";rest();if(go)$(to).click();}
+      zone.addEventListener("pointerup",end);zone.addEventListener("pointercancel",end);
+      /* show the gesture once */
+      try{if(!localStorage.getItem("glassplanner.v10.swipe")&&h1.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){localStorage.setItem("glassplanner.v10.swipe","1");
+        h1.animate([{transform:"none"},{transform:"translateX(-14px)",offset:.3},{transform:"translateX(8px)",offset:.65},{transform:"none"}],{duration:1100,delay:900,easing:"ease-in-out"});}}catch(x){}
+      })();
     /* the menu: fixed order, one white pill that glides, and it rolls away */
     var bar=document.querySelector(".dock"),KEY="glassplanner.v10.dock";
     function ico(p){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';}
