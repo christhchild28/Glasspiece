@@ -1324,7 +1324,10 @@ function openBlock(o){blkGone=false;
 }
 function setBlockOrigin(o){if(o&&o.from){setOrigin(o.from,o.fromSel);return;}sheetOrig=state.view==='day'?{board:true}:null;}
 function syncDraft(){var B=state.blk;state.draft=B&&B.mode==="new"?{date:B.date,s:B.s,e:B.e}:null;}
-function closeBlock(){var dirty=state.blk&&state.blk.sdirty;stopDict();state.blk=null;state.draft=null;renderSheet();drawOverlay();if(dirty)reloadAll();}
+/* a re-render must not move the row under the finger: put the row back on the same screen line (iOS has no scroll anchoring, and the panel above the list changes height from day to day) */
+function holdRow(sel,fn){var el=sel?document.querySelector(sel):null,t0=el?el.getBoundingClientRect().top:null;fn();
+  if(t0==null)return;var e2=document.querySelector(sel);if(!e2)return;var d=e2.getBoundingClientRect().top-t0;if(Math.abs(d)>.5)window.scrollBy(0,d);}
+function closeBlock(){var dirty=state.blk&&state.blk.sdirty,so=sheetOrig&&sheetOrig.sel;stopDict();state.blk=null;state.draft=null;renderSheet();drawOverlay();if(dirty)holdRow(so,reloadAll);}
 function whenText(B){var d=parseKey(B.date);return dl(d)+" · "+(B.e>B.s?fmtRange(B.s,B.e):"pick an end after the start")+(B.rep?" · "+repText(B.rep,d):"");}
 
 function stepsOf(B){return B.mode==="new"?(B.sub||[]):subList(B.orig,B.id);}
@@ -3212,7 +3215,7 @@ function agRemove(li){
   list.addEventListener("pointerup",end);list.addEventListener("pointercancel",end);
   list.addEventListener("click",function(e){
     var li=e.target.closest("li[data-id]");if(!li)return;if(li.dataset.swiped||e.target.closest(".ag-grip")){e.preventDefault();return;}
-    var k=li.dataset.k,id=li.dataset.id;state.anchor=parseKey(k);reloadAll();var sel='#agList li[data-k="'+k+'"][data-id="'+id+'"]>button';openBlock({id:id,from:$("agList").querySelector(sel.slice(8)),fromSel:sel});
+    var k=li.dataset.k,id=li.dataset.id,sel='#agList li[data-k="'+k+'"][data-id="'+id+'"]>button';holdRow(sel,function(){state.anchor=parseKey(k);reloadAll();});openBlock({id:id,from:$("agList").querySelector(sel.slice(8)),fromSel:sel});
   });
   var mv=null;
   /* days with nothing on them get a slot while a row is in the air */
