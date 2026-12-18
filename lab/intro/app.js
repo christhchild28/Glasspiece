@@ -3629,8 +3629,8 @@ document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
   var KEY="gp.moonlight.v1",TAU=Math.PI*2;
   var MOODS={calm:{n:"Calm",a:[120,196,192],b:[150,190,232],s:10},focus:{n:"Focus",a:[128,140,205],b:[168,150,205],s:7.5},energy:{n:"Energy",a:[248,176,104],b:[240,140,134],s:4.5},rest:{n:"Rest",a:[190,140,200],b:[125,145,210],s:12},bright:{n:"Bright",a:[250,212,140],b:[255,238,196],s:6}};
   var ORDER=["calm","focus","energy","rest","bright"],PN=["New Moon","Waxing Crescent","First Quarter","Waxing Gibbous","Full Moon","Waning Gibbous","Last Quarter","Waning Crescent"];
-  var cfg={mode:"moon",mood:"auto",amt:70},testP=null,cur={},el,glow,btn;
-  try{var sv=JSON.parse(localStorage.getItem(KEY));if(sv&&typeof sv==="object"){if(sv.mode==="off"||sv.mode==="moon"||sv.mode==="mood")cfg.mode=sv.mode;if(sv.mood==="auto"||MOODS[sv.mood])cfg.mood=sv.mood;var av=+sv.amt;if(av>=20&&av<=100)cfg.amt=av;}}catch(e){}
+  var cfg={mode:"moon",mood:"auto",amt:80,lit:true,move:true,react:true},testP=null,testH=null,cur={},el,glow,btn;
+  try{var sv=JSON.parse(localStorage.getItem(KEY));if(sv&&typeof sv==="object"){if(sv.mode==="off"||sv.mode==="moon"||sv.mode==="mood"||sv.mode==="day")cfg.mode=sv.mode;["lit","move","react"].forEach(function(k){if(typeof sv[k]==="boolean")cfg[k]=sv[k];});if(sv.mood==="auto"||MOODS[sv.mood])cfg.mood=sv.mood;var av=+sv.amt;if(av>=20&&av<=100)cfg.amt=av;}}catch(e){}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}}
   function lerp(a,b,u){return a.map(function(v,i){return Math.round(v+(b[i]-v)*u);});}
   function nightW(){var k=glassSkyAt(tnow());return (k.a==="night"?1-k.f:0)+(k.b==="night"?k.f:0);}
@@ -3649,6 +3649,16 @@ document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
     if(plan&&done>=plan*.4)return {key:"energy",why:"Momentum: "+fmtH(done/60)+" of "+hp+" done"+(tp?"; "+tp:"")+"."};
     return {key:"calm",why:(plan?hp:"")+(tp?(plan?"; ":"")+tp:"")+"."};
   }
+  /* the sky through the day: colour keyframes by hour, light travels with the sun */
+  var TOD=[[0,[120,128,222],[96,140,214]],[4.8,[132,126,214],[112,142,216]],[6,[255,150,134],[255,204,128]],[7.8,[255,206,140],[255,176,150]],[9.5,[160,214,255],[255,236,176]],[12.5,[120,208,255],[255,244,184]],[15.5,[150,212,255],[255,222,150]],[17,[255,184,84],[255,140,116]],[18.6,[255,150,104],[226,120,190]],[19.8,[226,128,206],[132,124,226]],[21.4,[140,124,222],[104,136,214]],[24,[120,128,222],[96,140,214]]];
+  function todAt(){
+    var t=tnow(),h=testH!=null?testH:t.getHours()+t.getMinutes()/60,i=0;
+    while(i<TOD.length-2&&h>=TOD[i+1][0])i++;
+    var A=TOD[i],B=TOD[i+1],u=clamp((h-A[0])/(B[0]-A[0]),0,1);u=u*u*(3-2*u);
+    var name=h<4.8||h>=21.4?"Night":h<7.8?"Dawn":h<11?"Morning":h<15.5?"Midday":h<18.6?"Golden hour":"Dusk";
+    var x=h>=5.5&&h<=19?12+76*(h-5.5)/13.5:50+34*Math.sin(phaseNow()*TAU);
+    return {a:lerp(A[1],B[1],u),b:lerp(A[2],B[2],u),name:name,x:x,h:h,night:name==="Night"};
+  }
   function paint(){
     var root=document.documentElement,p=phaseNow(),ill=(1-Math.cos(p*TAU))/2,nt=nightW(),amt=cfg.amt/100,a,b,x=50,k,sp=10;
     cur={mode:cfg.mode,p:p,ill:ill,name:PN[Math.floor(p*8+.5)%8]};
@@ -3657,12 +3667,18 @@ document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
       var wax=p<.5;a=lerp([84,92,168],[214,228,255],Math.pow(ill,.8));
       a=[clamp(a[0]+(wax?-6:8),0,255),clamp(a[1]+(wax?3:-3),0,255),clamp(a[2]+(wax?6:2),0,255)];
       b=lerp(a,[150,190,232],.5);x=50+34*Math.sin(p*TAU);k=Math.min(1,amt*1.3*(.4+.6*ill)*(.75+.25*nt));sp=11;
+    }else if(cfg.mode==="day"){
+      var T=todAt();a=T.a;b=T.b;x=T.x;k=Math.min(1,amt*1.18*(T.night?.9:1));sp=T.night?13:8;cur.tod=T.name;
     }else{
       var dm=dayMood(),mk=cfg.mood==="auto"?dm.key:cfg.mood,M=MOODS[mk];
       a=M.a;b=M.b;k=amt*(.78+.22*ill)*(.85+.15*nt);sp=M.s;cur.mood=mk;cur.why=cfg.mood==="auto"?dm.why:"";cur.sug=dm.key;
     }
     root.style.setProperty("--ml-a",a.join(","));root.style.setProperty("--ml-b",b.join(","));
     root.style.setProperty("--ml-x",x.toFixed(1)+"%");root.style.setProperty("--ml-k",k.toFixed(3));root.style.setProperty("--ml-s",sp+"s");
+    root.style.setProperty("--ml-mv",cfg.move&&cfg.mode!=="off"?"1":"0");
+    root.classList.toggle("ml-lit",!!cfg.lit&&cfg.mode!=="off");root.classList.toggle("ml-beam",cfg.mode==="moon"||cfg.mode==="day");
+    root.style.setProperty("--ml-l1",(k*.9).toFixed(3));root.style.setProperty("--ml-l2",(k*.38).toFixed(3));root.style.setProperty("--ml-l3",(k*.62).toFixed(3));
+    document.dispatchEvent(new CustomEvent("ml:paint"));
     cur.k=k;cur.a=a;cur.b=b;cur.x=x;
         if(el&&!el.hidden)renderPanel();
   }
@@ -3672,11 +3688,13 @@ document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
     el.querySelectorAll("[data-ml-mode]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.mlMode===cfg.mode));});
     var line=q("#mlLine"),mo=q("#mlMoods");mo.hidden=cfg.mode!=="mood";
     if(cfg.mode==="off")line.innerHTML="The glow is off.";
+    else if(cfg.mode==="day")line.innerHTML=esc(cur.tod)+"<small>The light follows the sun across the day: rose at dawn, bright at midday, amber near sunset, violet at dusk.</small>";
     else if(cfg.mode==="moon"){var side=cur.p<.45?"leans right, where the waxing moon is lit":cur.p>.55?"leans left, where the waning moon is lit":"sits centred";line.innerHTML=esc(cur.name)+" · "+Math.round(cur.ill*100)+"% lit<small>Tonight's real phase. The glow "+side+(Math.abs(cur.ill-.5)>.49&&cur.p<.1||cur.p>.9?"":"")+", and it warms up after dark.</small>";}
     else{var M=MOODS[cur.mood];line.innerHTML=(cfg.mood==="auto"?"Auto · "+M.n+"<small>"+esc(cur.why)+"</small>":"You chose "+M.n+"<small>The phase still sets the brightness a little.</small>");}
     mo.innerHTML='<button type="button" class="ml-chip" data-ml-mood="auto" aria-pressed="'+(cfg.mood==="auto")+'"><i style="background:'+sw(cur.sug||"calm")+'"></i>Auto'+(cfg.mood==="auto"&&cur.sug?" · "+MOODS[cur.sug].n:"")+'</button>'+ORDER.map(function(m){return '<button type="button" class="ml-chip" data-ml-mood="'+m+'" aria-pressed="'+(cfg.mood===m)+'"><i style="background:'+sw(m)+'"></i>'+MOODS[m].n+'</button>';}).join("");
+    el.querySelectorAll("[data-ml-fx]").forEach(function(b){b.setAttribute("aria-pressed",String(!!cfg[b.dataset.mlFx]));});
     q("#mlAmt").value=cfg.amt;q("#mlAmtV").textContent=cfg.amt+"%";
-    q(".ml-prev span").textContent=cfg.mode==="off"?"Off":cfg.mode==="moon"?cur.name:MOODS[cur.mood].n;
+    q(".ml-prev span").textContent=cfg.mode==="off"?"Off":cfg.mode==="moon"?cur.name:cfg.mode==="day"?cur.tod:MOODS[cur.mood].n;
   }
   function open(){if(!el.hidden&&!el._shut)return;paint();reveal(el);renderPanel();el.querySelector("#mlClose").focus({preventScroll:true});}
   function close(){if(el.hidden||el._shut)return;shut(el);}
@@ -3686,12 +3704,13 @@ document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
     btn.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8.2 8.2 0 1 1 9.4 4.5a6.6 6.6 0 0 0 10.1 10.1z" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 3v3M16.5 4.5h3"/></g></svg>';
     var row=document.querySelector(".segrow");row.appendChild(btn);
     el=document.createElement("div");el.id="moonlit";el.className="more";el.hidden=true;
-    el.innerHTML='<div class="more-card" role="dialog" aria-modal="true" aria-labelledby="mlT"><div class="fd-head"><h2 id="mlT">Moonlighting</h2><button type="button" id="mlClose" class="xclose" aria-label="Close moonlighting">&times;</button></div><div class="ml-prev" aria-hidden="true"><span></span></div><div class="ml-seg" role="group" aria-label="Light source"><button type="button" data-ml-mode="off">Off</button><button type="button" data-ml-mode="moon">Moon</button><button type="button" data-ml-mode="mood">Mood</button></div><p class="ml-line" id="mlLine" role="status" aria-live="polite"></p><div class="ml-moods" id="mlMoods" role="group" aria-label="Mood" hidden></div><label class="ml-amt">Glow <span id="mlAmtV"></span><input type="range" id="mlAmt" min="20" max="100" step="5"></label><p class="ml-note">Ambient light only: it tints the glass and the sky behind it, never the ink.</p></div>';
+    el.innerHTML='<div class="more-card" role="dialog" aria-modal="true" aria-labelledby="mlT"><div class="fd-head"><h2 id="mlT">Moonlighting</h2><button type="button" id="mlClose" class="xclose" aria-label="Close moonlighting">&times;</button></div><div class="ml-prev" aria-hidden="true"><span></span></div><div class="ml-seg" role="group" aria-label="Light source"><button type="button" data-ml-mode="off">Off</button><button type="button" data-ml-mode="moon">Moon</button><button type="button" data-ml-mode="mood">Mood</button><button type="button" data-ml-mode="day">Sky</button></div><p class="ml-line" id="mlLine" role="status" aria-live="polite"></p><div class="ml-moods" id="mlMoods" role="group" aria-label="Mood" hidden></div><div class="ml-fx" role="group" aria-label="Effects"><button type="button" data-ml-fx="lit">Lit glass</button><button type="button" data-ml-fx="move">Drifting light</button><button type="button" data-ml-fx="react">Reacts to you</button></div><label class="ml-amt">Glow <span id="mlAmtV"></span><input type="range" id="mlAmt" min="20" max="100" step="5"></label><p class="ml-note">Ambient light only: it tints the glass and the sky behind it, never the ink. Tap the moon once to give it a halo.</p></div>';
     document.body.appendChild(el);
     btn.addEventListener("click",open);
     el.addEventListener("click",function(e){
       if(e.target===el||e.target.closest("#mlClose")){close();return;}
       var m=e.target.closest("[data-ml-mode]");if(m){cfg.mode=m.dataset.mlMode;save();paint();return;}
+      var fx=e.target.closest("[data-ml-fx]");if(fx){cfg[fx.dataset.mlFx]=!cfg[fx.dataset.mlFx];save();paint();return;}
       var d=e.target.closest("[data-ml-mood]");if(d){cfg.mood=d.dataset.mlMood;save();paint();}
     });
     el.addEventListener("input",function(e){if(e.target.id==="mlAmt"){cfg.amt=+e.target.value;paint();}});
@@ -3700,9 +3719,74 @@ document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
     paint();setInterval(paint,60000);
     document.addEventListener("visibilitychange",function(){if(!document.hidden)paint();});
     document.addEventListener("click",function(){setTimeout(paint,90);},true);
-    window.__glass.moonlight={cfg:cfg,paint:paint,state:function(){return cur;},phase:function(p){testP=p;paint();},dayMood:dayMood,open:open,close:close};
+    window.__glass.moonlight={cfg:cfg,paint:paint,state:function(){return cur;},phase:function(p){testP=p;paint();},hour:function(h){testH=h;paint();},dayMood:dayMood,open:open,close:close};
   }
   init();
+})();
+/* ---------- Light play: lit glass columns, drifting light, reactions, and the moon's halo ---------- */
+(function(){
+  var root=document.documentElement,svg=document.getElementById("svg"),RMQ=null,lastPt={x:innerWidth/2,y:innerHeight*.3};
+  try{RMQ=window.matchMedia("(prefers-reduced-motion: reduce)");}catch(e){}
+  function mk(id){var d=document.createElement("div");d.id=id;d.setAttribute("aria-hidden","true");document.body.insertBefore(d,document.body.firstChild);return d;}
+  mk("mlBeam");mk("mlDrift");var pulseEl=mk("mlPulse");
+  /* 1. lit glass: an overlay in each glass column, re-added whenever the board is redrawn */
+  var busy=false;
+  function dress(){
+    if(!svg||busy)return;busy=true;
+    try{
+      var d=svg.querySelector("defs");
+      if(d&&!svg.querySelector("#mlLiteG"))d.insertAdjacentHTML("beforeend",'<linearGradient id="mlLiteG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:rgb(var(--ml-a,200,205,230));stop-opacity:var(--ml-l1,0)"/><stop offset=".55" style="stop-color:rgb(var(--ml-b,170,200,235));stop-opacity:var(--ml-l2,0)"/><stop offset="1" style="stop-color:rgb(var(--ml-b,170,200,235));stop-opacity:var(--ml-l3,0)"/></linearGradient>');
+      svg.querySelectorAll('rect[fill="url(#glass)"]').forEach(function(r){
+        var n=r.nextElementSibling;if(n&&n.classList.contains("ml-lite"))return;
+        var c=document.createElementNS("http://www.w3.org/2000/svg","rect");
+        ["x","y","width","height","rx"].forEach(function(k){if(r.hasAttribute(k))c.setAttribute(k,r.getAttribute(k));});
+        c.setAttribute("fill","url(#mlLiteG)");c.setAttribute("class","ml-lite");c.setAttribute("pointer-events","none");
+        r.parentNode.insertBefore(c,r.nextSibling);
+      });
+    }catch(e){}
+    busy=false;
+  }
+  if(svg){var q=0;new MutationObserver(function(){if(busy||q)return;q=requestAnimationFrame(function(){q=0;dress();});}).observe(svg,{childList:true,subtree:true});dress();}
+  /* 2. reactions: a ripple of light from where you tapped, when a block or a top priority is completed */
+  function sig(){var key=dateKey(tnow()),d=0,m=0,t=0;try{eventsOn(key).forEach(function(e){if(e.st===1)d++;});var top=intsOf("d",key);t=top.length;m=top.filter(intMet).length;}catch(e){}return {d:d,m:m,t:t};}
+  var last=sig(),ptimer=0;
+  function pulse(x,y,rgb,big){
+    var ml=window.__glass.moonlight;if(!ml||ml.cfg.mode==="off"&&!big&&!rgb)return;
+    pulseEl.style.setProperty("--px",x+"px");pulseEl.style.setProperty("--py",y+"px");
+    pulseEl.style.setProperty("--pc",(rgb||ml.state().a||[200,205,230]).join(","));
+    pulseEl.className="";void pulseEl.offsetWidth;pulseEl.className=big?"go big":"go";
+    clearTimeout(ptimer);ptimer=setTimeout(function(){pulseEl.className="";},1900);
+  }
+  document.addEventListener("pointerdown",function(e){lastPt={x:e.clientX,y:e.clientY};},true);
+  function check(){
+    var s=sig(),ml=window.__glass.moonlight;
+    if(ml&&ml.cfg.react&&ml.cfg.mode!=="off"){
+      if(s.t>0&&s.m===s.t&&s.m>last.m)pulse(lastPt.x,lastPt.y,[255,214,112],true);
+      else if(s.m>last.m)pulse(lastPt.x,lastPt.y,[255,196,128],false);
+      else if(s.d>last.d)pulse(lastPt.x,lastPt.y,[132,226,184],false);
+    }
+    last=s;
+  }
+  ["click","keyup","change"].forEach(function(t){document.addEventListener(t,function(){setTimeout(check,220);},true);});
+  /* 3. the moon's halo: touch the moon once to light it, again to open the moon finder */
+  var mb=document.getElementById("moonbox"),wrap=mb&&mb.querySelector(".moonwrap"),halo=null,ht=0;
+  if(wrap){
+    halo=document.createElement("div");halo.id="moonHalo";halo.setAttribute("aria-hidden","true");wrap.insertBefore(halo,wrap.firstChild);
+    var on=function(){return halo.classList.contains("on");};
+    var off=function(){halo.classList.remove("on");clearTimeout(ht);};
+    var light=function(){
+      halo.classList.add("on");clearTimeout(ht);ht=setTimeout(off,7000);
+      var r=wrap.getBoundingClientRect();pulse(r.left+r.width/2,r.top+r.height/2,[214,228,255],false);
+    };
+    var gate=function(e){
+      if(typeof mg!=="undefined"&&mg.dragged)return;
+      if(!on()){e.stopImmediatePropagation();e.preventDefault();light();}else off();
+    };
+    mb.addEventListener("click",gate,true);
+    mb.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" ")gate(e);},true);
+    document.addEventListener("pointerdown",function(e){if(on()&&!e.target.closest("#moonbox"))off();},true);
+  }
+  window.__glass.lightplay={pulse:pulse,dress:dress,halo:function(){return halo&&halo.classList.contains("on");}};
 })();
 /* ---------- Intro: first open of the day. Soft chime with the logo, a greeting, today's agenda, lit by the weight of the day ---------- */
 (function(){
