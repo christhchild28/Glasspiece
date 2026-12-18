@@ -758,7 +758,8 @@ function renderDetail(){
   hrs.forEach(function(e){hourParts(e).forEach(function(p){if(!(p[0] in tot)){tot[p[0]]=0;order.push(p[0]);firstOf[p[0]]={label:(p[0]===e.k?e.label:e.blabel)};}tot[p[0]]+=p[1];});});
   order.sort(function(a,b){return tot[b]-tot[a];});
   var mx=tot[order[0]];
-  var s='<div class="dh">'+moonSvg(46,dd.moon.p)+'<div>'+(state.view!=="day"?'<button type="button" class="open" data-act="openday" aria-label="Open '+long+'"><h2>'+long+'</h2></button>':'<h2>'+long+'</h2>')+'<p>'+dd.moon.name+' · '+Math.round(dd.moon.ill*100)+'% lit</p></div>'+(state.view!=="day"?'<button type="button" class="dnext" data-act="nextday" aria-label="Next day">›</button>':'')+'</div>';
+  var wdN=DOW[dd.date.getDay()],mdN=MON[dd.date.getMonth()]+" "+dd.d,ddH='<h2><span class="dd-wd">'+wdN+'<i class="vh">, </i></span>'+mdN+'</h2>';
+  var s='<div class="dh dd"><div class="dd-t">'+(state.view!=="day"?'<button type="button" class="open" data-act="openday" aria-label="Open '+long+'">'+ddH+'</button>':ddH)+'<p class="dd-m">'+moonSvg(16,dd.moon.p)+'<span>'+dd.moon.name+' · '+Math.round(dd.moon.ill*100)+'% lit</span></p></div>'+(state.view!=="day"?'<button type="button" class="dnext" data-act="nextday" aria-label="Next day">›</button>':'')+'</div>';
   s+='<div class="sun">'+(dd.sun.polar?'<span>'+(dd.sun.polar==="day"?"The sun stays up all day":"The sun stays down all day")+'</span>':'<span>'+sunGlyph("rise")+'Sunrise '+fmtClock(dd.sun.rise)+'</span><span>'+sunGlyph("set")+'Sunset '+fmtClock(dd.sun.set)+'</span><span>'+fmtDur(dd.sun.day)+' of daylight</span>')+'</div>'+placeNote();
   var key=dateKey(dd.date),evl=eventsOn(key).slice().sort(function(a,b){return a.s-b.s||a.e-b.e;}),sugg=isSuggested(dd.date);
   var endedN=0,doneN=0;evl.forEach(function(ev){if(blockEnded({date:key,e:ev.e})){endedN++;if(ev.st===1)doneN++;}});
@@ -3537,7 +3538,7 @@ document.querySelector(".dock").addEventListener("click",function(e){var b=e.tar
 $("nightTog").addEventListener("click",function(){state.dayFull=!state.dayFull;drawBoard();});
 function paintLens(){
   document.querySelectorAll(".lens [data-lens]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.lens===state.lens));});
-  var lt=$("lgInk");if(lt)lt.textContent=state.lens==="committed"?"Wider black = more committed time":state.lens==="open"?"Wider black = more open time":"Black = your planned blocks · wider = busier";
+  var lt=$("lgInk");if(lt)lt.textContent=state.lens==="committed"?"Wider = more committed":state.lens==="open"?"Wider = more open":"Planned · wider = busier";
 }
 $("moreBtn").addEventListener("click",openMore);
 $("aboutBtn").addEventListener("click",openAbout);$("aboutClose").addEventListener("click",closeAbout);$("about").addEventListener("click",function(e){if(e.target===$("about"))closeAbout();});
