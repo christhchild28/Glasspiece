@@ -3163,7 +3163,33 @@ function renderAgenda(){
     return (r.first?'<li class="ag-day" data-k="'+r.key+'"><b>'+wd+' '+r.dd.d+'</b><span>'+(r.key===tk?'Today':MON[r.dd.date.getMonth()].slice(0,3))+'</span></li>':'')+
     '<li data-k="'+r.key+'" data-id="'+esc(ev.id)+'"><span class="bg" aria-hidden="true">'+(ev.sid?'Skip':'Remove')+'</span><button type="button" class="agr" aria-label="'+esc(ev.label)+', '+dateLabel(r.dd)+', '+fmtRange(ev.s,ev.e)+(ev.sid?', repeats':'')+'. Press Delete to remove, Alt and an arrow to move a day.">'+'<span class="ag-x"><span class="ag-lr"><span class="ag-l'+(ev.st===2?' skip':'')+'">'+rankTag(r.key,ev.id)+esc(ev.label)+'</span>'+(ev.sid?'<span class="ag-rep" aria-hidden="true">↻</span>':'')+'</span><span class="ag-t">'+fmtRange(ev.s,ev.e)+'</span></span><span class="ag-m">'+(ev.st===1?'✓':'')+'</span>'+BUMPS+'</button></li>';}).join(""):'<li style="border:0"><p class="note" style="margin:4px 0 8px">No events here yet. Quick add puts them on the board and in this list.</p></li>';
 }
-$("agTog").addEventListener("click",function(){agOpen=!agOpen;try{localStorage.setItem("glassplanner.v10.ag",agOpen?"1":"0");}catch(x){}renderAgenda();});
+/* open and close: the list grows out of its header to its exact height while the rows dissolve in one after another; closing runs the same thing backwards, then the page settles so the header is never left off screen */
+var agAn=[];
+function agStop(){agAn.forEach(function(a){try{a.cancel();}catch(x){}});agAn=[];var l=$("agList"),n=$("agNote");l.style.overflow="";l.style.height="";n.style.opacity="";}
+$("agTog").addEventListener("click",function(){
+  agStop();agOpen=!agOpen;try{localStorage.setItem("glassplanner.v10.ag",agOpen?"1":"0");}catch(x){}
+  var list=$("agList"),note=$("agNote"),tog=$("agTog");
+  if(RM||!list.animate){renderAgenda();return;}
+  var EASE_OUT="cubic-bezier(.16,1,.3,1)",EASE_IN="cubic-bezier(.5,0,.75,0)";
+  if(agOpen){
+    renderAgenda();if(list.hidden)return;
+    var h=list.scrollHeight,rows=[].slice.call(list.children,0,9);
+    list.style.overflow="hidden";
+    agAn.push(list.animate([{height:"0px"},{height:h+"px"}],{duration:520,easing:EASE_OUT,fill:"both"}));
+    rows.forEach(function(r,i){agAn.push(r.animate([{opacity:0,transform:"translateY(14px)",filter:"blur(5px)"},{opacity:1,transform:"none",filter:"blur(0px)"}],{duration:460,delay:70+i*38,easing:EASE_OUT,fill:"backwards"}));});
+    if(!note.hidden)agAn.push(note.animate([{opacity:0},{opacity:1}],{duration:320,delay:260,easing:"ease-out",fill:"backwards"}));
+    var last=agAn[0];last.onfinish=function(){if(agAn[0]===last)agStop();};
+  }else{
+    var h0=list.offsetHeight,rs=[].slice.call(list.children,0,9);
+    $("agTog").setAttribute("aria-expanded","false");$("agN").textContent=$("agN").textContent;
+    list.style.overflow="hidden";
+    var hh=list.animate([{height:h0+"px"},{height:"0px"}],{duration:380,easing:"cubic-bezier(.65,0,.35,1)",fill:"both"});agAn.push(hh);
+    rs.forEach(function(r,i){agAn.push(r.animate([{opacity:1,transform:"none",filter:"blur(0px)"},{opacity:0,transform:"translateY(-8px)",filter:"blur(5px)"}],{duration:200,delay:(rs.length-1-i)*14,easing:EASE_IN,fill:"both"}));});
+    if(!note.hidden)agAn.push(note.animate([{opacity:1},{opacity:0}],{duration:160,fill:"both"}));
+    var tr=tog.getBoundingClientRect();if(tr.top<0||tr.bottom>innerHeight)window.scrollTo({top:Math.max(0,scrollY+tr.top-16),behavior:"smooth"});
+    hh.onfinish=function(){if(agAn[0]===hh){agStop();renderAgenda();}};
+  }
+});
 function agRemove(li){
   var key=li.dataset.k,id=li.dataset.id,ev=findEv(key,id);if(!ev)return;snapshot();
   if(ev.sid){var sr=serOf(id);sr.skip.push(key);delete sr.st[key];}else store.events=store.events.filter(function(x){return x.id!==id;});
@@ -3958,4 +3984,22 @@ function paintSky(){
 paintSky();setInterval(paintSky,60000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)paintSky();});
 document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
+
+/* ---------- long agenda: day headers stack under the top edge as you scroll, and a pill jumps back to the top of the board ---------- */
+(function(){
+  var pill=document.createElement("button");pill.type="button";pill.id="toTop";pill.hidden=true;pill.setAttribute("aria-label","Back to the top of the board");
+  pill.innerHTML='<span aria-hidden="true">&#8593;</span> <b id="toTopL">This week</b>';document.body.appendChild(pill);
+  var raf=0;
+  function stackHeads(){var hs=document.querySelectorAll("#agList li.ag-day");for(var i=0;i<hs.length;i++)hs[i].style.setProperty("--si",Math.min(i,2));}
+  function pillUpdate(){raf=0;var b=document.querySelector(".board-col"),ag=$("agenda");
+    var on=!!b&&!!ag&&!ag.hidden&&(state.view==="week"||state.view==="month")&&state.tab==="glass"&&b.getBoundingClientRect().bottom<-40;
+    if(on){$("toTopL").textContent=state.view==="week"?"This week":"This month";}
+    pill.hidden=!on;pill.classList.toggle("in",on);}
+  function queue(){if(!raf)raf=requestAnimationFrame(pillUpdate);}
+  window.addEventListener("scroll",queue,{passive:true});window.addEventListener("resize",queue);
+  pill.addEventListener("click",function(){var b=document.querySelector(".board-col");if(b)b.scrollIntoView({block:"start",behavior:RM?"auto":"smooth"});});
+  var ra=renderAgenda;renderAgenda=function(){ra.apply(this,arguments);stackHeads();queue();};
+  stackHeads();queue();
+  document.querySelector(".lvseg").addEventListener("click",function(){setTimeout(queue,400);});
+})();
 })();
