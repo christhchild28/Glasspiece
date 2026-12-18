@@ -1536,7 +1536,7 @@ function refresh(){drawOverlay();updateReadout();markRows();}
 function hit(e){
   var r=svg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,g=geo;if(!g)return {i:null,h:null};
   if(g.day){
-    if(y<g.top-8){var si=Math.floor((x-g.G)/g.stPitch);return {i:(y<=g.stTop+g.stH+30&&si>=0&&si<7)?si:null,h:null};}
+    if(y<g.top-8){var si=Math.floor((x-g.G)/g.stPitch);var ok=y<=g.stTop+g.stH+30&&si>=0&&si<7;return {i:ok?si:null,h:null,st:ok};}
     var hd=(y-g.vTop)/g.fullH*24,cl=function(sel){return e.target&&e.target.closest?e.target.closest(sel):null;},ck=cl(".tl-chk"),te=ck?null:cl(".tl-ev"),sg=cl(".tl-sug"),inT=hd>=g.sH&&hd<24;
     return {i:state.sel-1,x:x,h:inT?Math.floor(hd):null,m:inT?hd*60:null,ev:te?te.getAttribute("data-id"):null,chk:ck?ck.getAttribute("data-id"):null,sug:sg?{s:+sg.dataset.s,e:+sg.dataset.e,k:sg.dataset.k,label:sg.dataset.l,prop:sg.dataset.p||null}:null};
   }
@@ -1554,6 +1554,11 @@ function pressAt(t,mouse){
     if(dbl){hidePeek();setLevel("day",days[d-1].date,"in");return;}
     if(state.view==="week"||state.view==="month"){state.lift=d;liftSlat();drawOverlay();}
     return;
+  }
+  if(t.st){/* the week strip above the day: a double tap on any of its slats goes back out to the week */
+    var dbl2=lastTap.d===d&&now-lastTap.t<400;lastTap={d:d,t:dbl2?0:now};
+    if(dbl2){hidePeek();setLevel("week",days[d-1].date,"out");var bd1=document.querySelector(".board-col");if(bd1)bd1.scrollIntoView({block:"start",behavior:RM?"auto":"smooth"});return;}
+    if(d!==state.sel)select(d);return;
   }
   if(d!==state.sel){select(d);return;}
   if(t.chk){quickDone(t.chk);return;}
