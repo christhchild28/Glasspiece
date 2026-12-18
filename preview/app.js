@@ -437,7 +437,7 @@ function drawBoard0(){
     o+='</g>';
     /* weekday initial and today dot */
     var wd=dd.date.getDay();
-    o+='<text x="'+cx.toFixed(1)+'" y="'+(top+slatH+17*k0)+'" text-anchor="middle" class="svgt" font-size="'+(pitch<9.6?8.5:Math.max(11,10*k0)).toFixed(1)+'" font-weight="'+((wd===0||wd===6)?700:600)+'" fill="'+((wd===0||wd===6)?"#141211":"#44465a")+'">'+dn[wd]+'</text>';
+    o+='<text x="'+cx.toFixed(1)+'" y="'+(top+slatH+17*k0)+'" text-anchor="middle" class="svgt" font-size="'+(pitch<30?10.5:Math.max(11,10*k0)).toFixed(1)+'" font-weight="'+((wd===0||wd===6)?700:600)+'" fill="'+((wd===0||wd===6)?"#141211":"#44465a")+'">'+(pitch<30?"":dn[wd])+'</text>'+(pitch<30&&wd===1?'<rect x="'+(cx-.5).toFixed(1)+'" y="'+(top+slatH+7*k0).toFixed(1)+'" width="1" height="5" fill="#44465a" opacity=".5"/>':'');
     if(isToday(i+1))o+='<circle cx="'+cx.toFixed(1)+'" cy="'+(top+slatH+6*k0)+'" r="'+(1.9*k0).toFixed(1)+'" fill="#141211"/>';
   }
   o+='<g id="ov"></g>';
@@ -1538,7 +1538,7 @@ function hit(e){
   if(g.day){
     if(y<g.top-8){var si=Math.floor((x-g.G)/g.stPitch);return {i:(y<=g.stTop+g.stH+30&&si>=0&&si<7)?si:null,h:null};}
     var hd=(y-g.vTop)/g.fullH*24,cl=function(sel){return e.target&&e.target.closest?e.target.closest(sel):null;},ck=cl(".tl-chk"),te=ck?null:cl(".tl-ev"),sg=cl(".tl-sug"),inT=hd>=g.sH&&hd<24;
-    return {i:state.sel-1,h:inT?Math.floor(hd):null,m:inT?hd*60:null,ev:te?te.getAttribute("data-id"):null,chk:ck?ck.getAttribute("data-id"):null,sug:sg?{s:+sg.dataset.s,e:+sg.dataset.e,k:sg.dataset.k,label:sg.dataset.l,prop:sg.dataset.p||null}:null};
+    return {i:state.sel-1,x:x,h:inT?Math.floor(hd):null,m:inT?hd*60:null,ev:te?te.getAttribute("data-id"):null,chk:ck?ck.getAttribute("data-id"):null,sug:sg?{s:+sg.dataset.s,e:+sg.dataset.e,k:sg.dataset.k,label:sg.dataset.l,prop:sg.dataset.p||null}:null};
   }
   var i=Math.floor((x-g.G)/g.pitch),hh=(y-g.top)/g.slatH*24;
   return {i:(x>=g.G&&i>=0&&i<g.n)?i:null,h:(hh>=0&&hh<24)?Math.floor(hh):null};
@@ -1560,6 +1560,7 @@ function pressAt(t,mouse){
   if(t.ev){tapBlock(t.ev);return;}
   if(t.sug){tapSug(t.sug);return;}
   if(t.m==null)return;
+  if(t.x!=null&&geo&&t.x<=geo.tx0){var sb=eventsOn(dateKey(days[state.sel-1].date)).filter(function(q){return q.s<=t.m&&t.m<q.e;})[0];if(sb){state.pick=null;state.pickSug=null;lastBlk={id:null,t:0};openBlock({id:sb.id});return;}}
   if(state.pick||state.pickSug){state.pick=null;state.pickSug=null;drawOverlay();return;}/* first tap away from a picked block only lets go of it */
   if(mouse){var a=Math.floor(t.m/15)*15,a30=Math.floor(t.m/30)*30;drag={mode:"new",a:a,s:a30,e:Math.min(1440,a30+60),moved:false};state.draft={date:dateKey(days[state.sel-1].date),s:drag.s,e:drag.e};drawOverlay();return;}
   var s0=Math.floor(t.m/30)*30;openBlock({s:s0,e:Math.min(1440,s0+60)});
@@ -2551,9 +2552,9 @@ function renderYear(){
   for(var m=0;m<12;m++){
     var b=st.busyM[m];
     var hl=(state.ySel!=null?state.ySel:state.anchor.getMonth())===m;
-    o+='<button type="button" class="ym'+(t.getFullYear()===y&&t.getMonth()===m?' cur':'')+(hl?' hl':'')+'" data-m="'+m+'" aria-pressed="'+hl+'" aria-label="'+MON[m]+' '+y+'. Double-tap to open."><svg viewBox="0 0 300 220" aria-hidden="true">'+boardSVG(y,m,300,220,{top:22,lens:1})+'</svg><span>'+MON[m].slice(0,3)+(b?'<small>'+Math.round(b)+' h</small>':'')+'</span></button>';
+    o+='<button type="button" class="ym'+(t.getFullYear()===y&&t.getMonth()===m?' cur':'')+(hl?' hl':'')+'" data-m="'+m+'" style="--hx:'+Math.min(1,(b||0)/70).toFixed(2)+'" aria-pressed="'+hl+'" aria-label="'+MON[m]+' '+y+'. Double-tap to open."><svg viewBox="0 0 300 220" aria-hidden="true">'+boardSVG(y,m,300,220,{top:22,lens:1})+'</svg><span>'+MON[m].slice(0,3)+(b?'<small>'+Math.round(b)+' h</small>':'')+'</span></button>';
   }
-  o+='</div><div class="yleg"><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="#fbfbfe" stroke="#141211" stroke-width="1.5"/></svg>Full moon</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="#141211"/></svg>New moon</span><span>Hours show your planned busy time</span></div>';
+  o+='</div><div class="yleg"><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="#fbfbfe" stroke="#141211" stroke-width="1.5"/></svg>Full moon</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="#141211"/></svg>New moon</span><span>A deeper glow means a busier month</span></div>';
   $("yearView").innerHTML=o;
 }
 /* phone gestures on the glass: pinch out to zoom in, pinch in to zoom out, swipe sideways to move in time */
@@ -2932,7 +2933,7 @@ function renderStudio(){
   var S=state.studio,P=PAL[S.pal],cnt=studioCount(S.y),few=cnt<7,useSample=few&&S.sample,s="";
   s+='<div class="studio"><p class="kick">Living creates art</p><h2 class="stt">The print studio</h2><p class="note">A composition made from your own calendar. The more you use Glass, the more your year draws itself.</p>';
   s+='<h3>01 · Composition</h3><div class="pills" role="group" aria-label="Composition">'+Object.keys(COMP).map(function(k){return '<button type="button" data-st="comp" data-v="'+k+'" aria-pressed="'+(S.comp===k)+'">'+COMP[k].n+'</button>';}).join("")+'</div>';
-  s+='<h3>02 · Palette</h3><div class="pills" role="group" aria-label="Palette">'+Object.keys(PAL).map(function(k){return '<button type="button" data-st="pal" data-v="'+k+'" aria-pressed="'+(S.pal===k)+'">'+PAL[k].n+'</button>';}).join("")+'<button type="button" disabled aria-disabled="true" title="Coming next">Photographic · soon</button></div>';
+  s+='<h3>02 · Palette</h3><div class="pills" role="group" aria-label="Palette">'+Object.keys(PAL).map(function(k){return '<button type="button" data-st="pal" data-v="'+k+'" aria-pressed="'+(S.pal===k)+'">'+PAL[k].n+'</button>';}).join("")+'</div>';
   s+='<div class="swatch" aria-hidden="true">'+[P.bg,P.fam.rest,P.fam.people,P.fam.work,P.fam.body].map(function(c){return '<span style="background:'+c+'"></span>';}).join("")+'</div>';
   s+='<h3>03 · Year</h3><div class="ystep"><button type="button" data-st="y" data-v="-1" aria-label="Previous year">‹</button><b>'+S.y+'</b><button type="button" data-st="y" data-v="1" aria-label="Next year">›</button></div>';
   s+='<h3>04 · Format</h3><div class="pills" role="group" aria-label="Format"><button type="button" data-st="fmt" data-v="print" aria-pressed="'+(S.fmt==="print")+'">Print · 5:7</button><button type="button" data-st="fmt" data-v="wall" aria-pressed="'+(S.fmt==="wall")+'">Phone wallpaper</button></div>';
