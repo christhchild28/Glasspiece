@@ -1844,7 +1844,7 @@ function detailClick(e){
   if(act==="tostudio"){openTool("studio");return;}
   if(act==="openday"){setLevel("day",null,"in");return;}
   if(act==="nextday"){var lifted=state.lift!=null;
-    if(state.sel<days.length)select(state.sel+1);else{hidePeek();state.anchor=addDays(days[state.sel-1].date,1);reloadAll();playSlide(1);}
+    holdRow("#detail",function(){if(state.sel<days.length)select(state.sel+1);else{hidePeek();state.anchor=addDays(days[state.sel-1].date,1);reloadAll();playSlide(1);}});
     if(lifted){state.lift=state.sel;liftSlat();drawOverlay();}
     var nb=$("detail").querySelector('[data-act="nextday"]');if(nb)nb.focus({preventScroll:true});return;}
   if(act==="openmonth"){setLevel("month",new Date(state.anchor.getFullYear(),+b.dataset.m,1),"in");return;}
