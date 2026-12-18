@@ -3704,7 +3704,7 @@ document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
     btn.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8.2 8.2 0 1 1 9.4 4.5a6.6 6.6 0 0 0 10.1 10.1z" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 3v3M16.5 4.5h3"/></g></svg>';
     var row=document.querySelector(".segrow");row.appendChild(btn);
     el=document.createElement("div");el.id="moonlit";el.className="more";el.hidden=true;
-    el.innerHTML='<div class="more-card" role="dialog" aria-modal="true" aria-labelledby="mlT"><div class="fd-head"><h2 id="mlT">Moonlighting</h2><button type="button" id="mlClose" class="xclose" aria-label="Close moonlighting">&times;</button></div><div class="ml-prev" aria-hidden="true"><span></span></div><div class="ml-seg" role="group" aria-label="Light source"><button type="button" data-ml-mode="off">Off</button><button type="button" data-ml-mode="moon">Moon</button><button type="button" data-ml-mode="mood">Mood</button><button type="button" data-ml-mode="day">Sky</button></div><p class="ml-line" id="mlLine" role="status" aria-live="polite"></p><div class="ml-moods" id="mlMoods" role="group" aria-label="Mood" hidden></div><div class="ml-fx" role="group" aria-label="Effects"><button type="button" data-ml-fx="lit">Lit glass</button><button type="button" data-ml-fx="move">Drifting light</button><button type="button" data-ml-fx="react">Reacts to you</button></div><label class="ml-amt">Glow <span id="mlAmtV"></span><input type="range" id="mlAmt" min="20" max="100" step="5"></label><p class="ml-note">Ambient light only: it tints the glass and the sky behind it, never the ink. Tap the moon once to give it a halo.</p></div>';
+    el.innerHTML='<div class="more-card" role="dialog" aria-modal="true" aria-labelledby="mlT"><div class="fd-head"><h2 id="mlT">Moonlighting</h2><button type="button" id="mlClose" class="xclose" aria-label="Close moonlighting">&times;</button></div><div class="ml-prev" aria-hidden="true"><span></span></div><div class="ml-seg" role="group" aria-label="Light source"><button type="button" data-ml-mode="off">Off</button><button type="button" data-ml-mode="moon">Moon</button><button type="button" data-ml-mode="mood">Mood</button><button type="button" data-ml-mode="day">Sky</button></div><p class="ml-line" id="mlLine" role="status" aria-live="polite"></p><div class="ml-moods" id="mlMoods" role="group" aria-label="Mood" hidden></div><div class="ml-fx" role="group" aria-label="Effects"><button type="button" data-ml-fx="lit">Lit glass</button><button type="button" data-ml-fx="move">Drifting light</button><button type="button" data-ml-fx="react">Reacts to you</button></div><label class="ml-amt">Glow <span id="mlAmtV"></span><input type="range" id="mlAmt" min="20" max="100" step="5"></label><p class="ml-note">Ambient light only: it tints the glass and the sky behind it, never the ink. Touch the moon and it glows with a ring.</p></div>';
     document.body.appendChild(el);
     btn.addEventListener("click",open);
     el.addEventListener("click",function(e){
@@ -3768,23 +3768,13 @@ document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
     last=s;
   }
   ["click","keyup","change"].forEach(function(t){document.addEventListener(t,function(){setTimeout(check,220);},true);});
-  /* 3. the moon's halo: touch the moon once to light it, again to open the moon finder */
+  /* 3. the moon's ring: a simple glow ring while you touch or turn the moon */
   var mb=document.getElementById("moonbox"),wrap=mb&&mb.querySelector(".moonwrap"),halo=null,ht=0;
   if(wrap){
     halo=document.createElement("div");halo.id="moonHalo";halo.setAttribute("aria-hidden","true");wrap.insertBefore(halo,wrap.firstChild);
-    var on=function(){return halo.classList.contains("on");};
-    var off=function(){halo.classList.remove("on");clearTimeout(ht);};
-    var light=function(){
-      halo.classList.add("on");clearTimeout(ht);ht=setTimeout(off,7000);
-      var r=wrap.getBoundingClientRect();pulse(r.left+r.width/2,r.top+r.height/2,[214,228,255],false);
-    };
-    var gate=function(e){
-      if(typeof mg!=="undefined"&&mg.dragged)return;
-      if(!on()){e.stopImmediatePropagation();e.preventDefault();light();}else off();
-    };
-    mb.addEventListener("click",gate,true);
-    mb.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" ")gate(e);},true);
-    document.addEventListener("pointerdown",function(e){if(on()&&!e.target.closest("#moonbox"))off();},true);
+    mb.addEventListener("pointerdown",function(){clearTimeout(ht);halo.classList.add("on");},true);
+    var fade=function(){clearTimeout(ht);ht=setTimeout(function(){halo.classList.remove("on");},1400);};
+    ["pointerup","pointercancel"].forEach(function(t){document.addEventListener(t,fade,true);});
   }
   window.__glass.lightplay={pulse:pulse,dress:dress,halo:function(){return halo&&halo.classList.contains("on");}};
 })();
