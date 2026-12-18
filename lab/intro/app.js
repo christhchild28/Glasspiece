@@ -3813,6 +3813,6 @@ document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
   (function(){var a=document.querySelector("#about .about-card");if(!a)return;var b=document.createElement("button");b.type="button";b.id="inReplay";b.className="chipb";b.textContent="Replay intro";b.style.margin="10px 0 0";a.appendChild(b);b.addEventListener("click",function(){closeAbout();setTimeout(function(){play(true);},60);});})();
   window.addEventListener("hashchange",function(){if(location.hash==="#intro")play(true);});
   window.__glass.intro={play:play,close:close,dayData:dayData,WT:WT};
-  play(location.hash==="#intro");
+  play(true); /* lab build: intro on every page load */
 })();
 })();
