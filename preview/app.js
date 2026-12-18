@@ -527,6 +527,23 @@ function drawDay(){
 }
 /* first hour the day view shows: 6 AM, or earlier when the plan or an event starts earlier */
 function dayStart(dd){var s=6;dd.hours.forEach(function(e,h){if(h<s&&(e.ev||(e.k!=="sleep"&&e.k!=="open")))s=h;});eventsOn(dateKey(dd.date)).forEach(function(ev){if(ev.st!==2)s=Math.min(s,Math.floor(ev.s/60));});if(sameDay(dd.date,tnow()))s=Math.min(s,tnow().getHours());return clamp(s,0,6);}
+/* the lifted block as an instrument: rules at the snapped start and end, a 15 minute ruler beside the glass, and two readouts that say where it will land and how far it has moved */
+function durTxt(m){var h=Math.floor(m/60),mi=m%60;return h?h+"h"+(mi?" "+mi+"m":""):mi+"m";}
+function dragGauge(g,b,yOf){
+  var G="#2f7a55",sy=yOf(b.s/60),ey=yOf(b.e/60),x1=g.tx1,tg=g.tx0,o="",m,lo=Math.max(0,b.s-90),hi=Math.min(1440,b.e+90),yMax=g.top+g.slatH;
+  for(m=Math.ceil(lo/15)*15;m<=hi;m+=15){var ty=yOf(m/60),on=m===b.s||m===b.e,ln=on?10:m%60===0?9:m%30===0?6:3.5;
+    o+='<line x1="'+(tg-2-ln).toFixed(1)+'" x2="'+(tg-2)+'" y1="'+ty.toFixed(1)+'" y2="'+ty.toFixed(1)+'" stroke="'+G+'" stroke-width="'+(on?2.2:1)+'" stroke-opacity="'+(on?1:.5)+'" stroke-linecap="round"/>';}
+  [sy,ey].forEach(function(y){o+='<line x1="'+(g.sx-4)+'" x2="'+x1+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="'+G+'" stroke-width="1" stroke-opacity=".85" stroke-dasharray="3 3"/>';});
+  function dtx(d){var a=Math.abs(d),h=Math.floor(a/60),mi=a%60;return (d>0?"+":"\u2212")+(h?h+"h"+(mi?(mi<10?"0":"")+mi:""):mi+"m");}
+  /* the readouts sit on the glass column, on the left: a thumb holding the pill on the right never covers them */
+  function chip(y,lab,t,d,hot){var w=Math.max(76,g.sw-6),h=30,x=g.sx+(g.sw-w)/2,tt=fmtMin(t,true).split(" "),dt=d?dtx(d):"",ink=hot?"#fff":"#9fd7b8";
+    return '<g><rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w+'" height="'+h+'" rx="11" fill="'+(hot?G:"#141211")+'" fill-opacity=".95" stroke="'+(hot?"#fff":G)+'" stroke-opacity="'+(hot?.85:1)+'" stroke-width="1.3"/>'+
+      '<text x="'+(x+9).toFixed(1)+'" y="'+(y+11.5).toFixed(1)+'" class="svgt" font-size="7.5" font-weight="700" letter-spacing=".14em" fill="'+ink+'" fill-opacity="'+(hot?.85:1)+'">'+lab+'</text>'+
+      (dt?'<text x="'+(x+w-8).toFixed(1)+'" y="'+(y+11.5).toFixed(1)+'" text-anchor="end" class="svgt" font-size="9" font-weight="700" fill="'+ink+'" style="font-variant-numeric:tabular-nums">'+dt+'</text>':'')+
+      '<text x="'+(x+9).toFixed(1)+'" y="'+(y+25).toFixed(1)+'" class="svgt" font-size="13" font-weight="700" fill="#fff" style="font-variant-numeric:tabular-nums">'+tt[0]+'<tspan font-size="9" dx="2" fill="'+ink+'">'+tt[1]+'</tspan></text></g>';}
+  var cs=sy-33,ce=ey+3;if(cs<g.top-4)cs=sy+3;if(ce+30>yMax+4)ce=ey-33;
+  o+='<g pointer-events="none">'+chip(cs,"START",b.s,b.mode==="bot"?0:b.s-b.s0,b.mode==="top")+chip(ce,"END",b.e,b.mode==="top"?0:b.e-b.e0,b.mode==="bot")+'</g>';
+  return o;}
 function drawOverlayDay(){
   var ov=$("ov"),g=geo,o="",K=g.k,hv=state.hover,yOf=function(h){return g.vTop+h/24*g.fullH;},i;
   var ws=g.G+(state.sel-1)*g.stPitch+(g.stPitch-g.stSw)/2;
@@ -536,8 +553,9 @@ function drawOverlayDay(){
   if(bd&&bd.active){
     if(bd.to!=null){var tx=g.G+bd.to*g.stPitch+(g.stPitch-g.stSw)/2;o+='<rect x="'+(tx-3).toFixed(1)+'" y="'+(g.stTop-3)+'" width="'+(g.stSw+6).toFixed(1)+'" height="'+(g.stH+6)+'" rx="'+(g.stSw/2+3).toFixed(1)+'" fill="none" stroke="#2f7a55" stroke-width="2.4"/><text x="'+(tx+g.stSw/2).toFixed(1)+'" y="'+(g.stTop+g.stH+44*K).toFixed(1)+'" text-anchor="middle" class="svgt" font-size="13" font-weight="700" fill="#2f5c44">Move here</text>';}
     else{var rs=bd.rs!=null?bd.rs:bd.s,re=bd.re!=null?bd.re:bd.e,gy0=yOf(rs/60),gh=Math.max(18,(re-rs)/60/24*g.fullH),sy=yOf(bd.s/60);
-      o+='<line x1="'+(g.sx-4)+'" x2="'+g.tx1+'" y1="'+sy.toFixed(1)+'" y2="'+sy.toFixed(1)+'" stroke="#2f7a55" stroke-width="1.2" stroke-dasharray="3 3" pointer-events="none"/>';
-      o+='<g pointer-events="none"><rect x="'+(g.tx0+1)+'" y="'+(gy0+1).toFixed(1)+'" width="'+(g.tx1-g.tx0-2)+'" height="'+(gh-2).toFixed(1)+'" rx="8" fill="#141211" fill-opacity=".86" stroke="#2f7a55" stroke-width="2"/><text x="'+(g.tx0+10)+'" y="'+(gy0+Math.min(gh/2+5,17)).toFixed(1)+'" class="svgt" font-size="13" font-weight="700" fill="#fff">'+esc(bd.label)+' · '+fmtRange(bd.s,bd.e)+'</text></g>';}
+      var tl=Math.max(3,Math.floor((g.tx1-g.tx0-96)/7)),lt=bd.label.length>tl?bd.label.slice(0,tl-1)+"…":bd.label;
+      o+=dragGauge(g,bd,yOf);
+      o+='<g pointer-events="none"><rect x="'+(g.tx0+1)+'" y="'+(gy0+1).toFixed(1)+'" width="'+(g.tx1-g.tx0-2)+'" height="'+(gh-2).toFixed(1)+'" rx="8" fill="#141211" fill-opacity=".86" stroke="#2f7a55" stroke-width="2"/><text x="'+(g.tx0+10)+'" y="'+(gy0+Math.min(gh/2+5,17)).toFixed(1)+'" class="svgt" font-size="13" font-weight="700" fill="#fff">'+esc(lt)+'</text><text x="'+(g.tx1-10)+'" y="'+(gy0+Math.min(gh/2+5,17)).toFixed(1)+'" text-anchor="end" class="svgt" font-size="12" font-weight="700" fill="#9fd7b8" style="font-variant-numeric:tabular-nums">'+durTxt(bd.e-bd.s)+'</text></g>';}
   }
   var ob=state.blk&&state.blk.mode==="edit"&&state.blk.orig===dateKey(days[state.sel-1].date)?findEv(state.blk.orig,state.blk.id):null;
   var pk=!ob&&state.pick?findEv(dateKey(days[state.sel-1].date),state.pick):(!ob&&state.pickSug&&state.pickSug.date===dateKey(days[state.sel-1].date)?state.pickSug:null);
@@ -1661,6 +1679,7 @@ function bdMove(e){
     else if(bd.mode==="top"){bd.rs=clamp(m,0,bd.e-15);bd.re=bd.e;bd.s=clamp(q(m),0,bd.e-15);}
     else{bd.re=clamp(m,bd.s+15,1440);bd.rs=bd.s;bd.e=clamp(q(m),bd.s+15,1440);}
   }
+  if(bd.ls!==bd.s||bd.le!==bd.e){if(bd.ls!=null&&navigator.vibrate)try{navigator.vibrate(5);}catch(x){}bd.ls=bd.s;bd.le=bd.e;}/* a light tick each time it snaps to a new 15 minutes */
   if(e.clientY>innerHeight-110)window.scrollBy(0,10);else if(e.clientY<90)window.scrollBy(0,-10);
   if(!bdRaf)bdRaf=requestAnimationFrame(function(){bdRaf=0;drawOverlay();});
 }
