@@ -1159,6 +1159,7 @@ body .sampl input[type="checkbox"]:checked:not(#_)::after{content:"";width:10px;
 .ml-amt input{display:block;width:100%;min-height:44px;margin:4px 0 0;accent-color:#141211}
 .ml-note{margin:6px 2px 0;font-size:13px;line-height:1.4;color:var(--ink2)}
 @media (prefers-reduced-motion:reduce){#mlGlow{animation:none;transition:none}}
+.ttl{position:relative}.ttl #mlBtn{position:absolute!important;left:0;top:calc(100% + 1px);display:grid;place-items:center;width:30px;height:30px;min-height:0;min-width:0;margin:0;padding:0}.ttl #mlBtn svg{width:16px;height:16px}
 /* Light play: drifting light, a light shaft, lit glass, a ripple, and the moon halo */
 #mlDrift{position:fixed;left:-30vw;top:-20vh;width:160vw;height:140vh;z-index:-1;pointer-events:none;opacity:calc(var(--ml-k,0)*var(--ml-mv,0)*.9);transition:opacity .9s ease;
  background:radial-gradient(36% 30% at 30% 28%,rgba(var(--ml-a,200,205,230),.8),transparent 70%),radial-gradient(34% 28% at 72% 62%,rgba(var(--ml-b,170,200,235),.7),transparent 70%),radial-gradient(26% 22% at 48% 92%,rgba(var(--ml-a,200,205,230),.5),transparent 70%);
