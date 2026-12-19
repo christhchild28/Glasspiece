@@ -874,7 +874,7 @@ function toast(msg,undo){
     if(!cancel&&(Math.abs(dx)>70||(fast&&Math.abs(dx)>28))){
       t.style.transition="transform .2s ease,opacity .2s ease";t.style.transform="translateX("+(dx>0?"":"-")+"110%)";t.style.opacity="0";
       clearTimeout(toastTimer);state.toast=null;
-      setTimeout(function(){if(t.isConnected)t.remove();},210);
+      setTimeout(function(){if(t.isConnected&&(state.blk||state.intEd||state.spEd||state.newAct))t.remove();else renderSheet();},210);
     }else{t.style.transition="transform .18s ease,opacity .18s ease";t.style.transform="";t.style.opacity="";}
   }
   document.addEventListener("pointerdown",function(e){
