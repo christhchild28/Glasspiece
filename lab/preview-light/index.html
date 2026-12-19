@@ -1188,7 +1188,9 @@ html:not(.ml-lit) .ml-lite{display:none}
 #mlPulse.big{animation-duration:1.9s;background:radial-gradient(circle at var(--px,50%) var(--py,30%),rgba(255,255,255,.85) 0,rgba(var(--pc,255,214,112),.75) 12%,rgba(var(--pc,255,214,112),.36) 32%,transparent 66%)}
 @keyframes mlPulse{0%{opacity:0;transform:scale(.55)}18%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
 #mlPulse.go{transform-origin:var(--px,50%) var(--py,30%)}
-#moonHalo{position:absolute;inset:-5px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .35s ease;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 14px 3px rgba(190,214,255,.95),0 0 30px 8px rgba(150,184,255,.45)}
+#moonHalo{position:absolute;inset:-28px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 1s cubic-bezier(.22,1,.36,1);
+ background:radial-gradient(circle,rgba(196,220,255,0) 38%,rgba(230,242,255,1) 54%,rgba(190,214,255,.62) 68%,rgba(150,184,255,.18) 86%,rgba(150,184,255,0) 100%);
+ filter:blur(4px)}
 #moonHalo.on{opacity:1}
 @media (prefers-reduced-motion:reduce){#mlDrift,#mlBeam{animation:none}#mlPulse.go{animation-duration:.01s}}
 
