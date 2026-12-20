@@ -257,6 +257,9 @@ html{overflow-x:hidden}
 .lv-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
 .lv-top button{min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:22px;background:rgba(20,18,17,.55);color:#fff;font-weight:600;font-size:14px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #lvClose{font-size:24px;padding:0}
+.lv-align{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));min-height:44px;max-width:calc(100% - 24px);padding:0 16px;border:0;border-radius:22px;background:rgba(20,18,17,.55);color:#fff;font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lv-align[hidden]{display:none}
+.lv-align[aria-pressed="true"]{background:#ffe08a;color:#141211}
 #lvHead{flex:1;text-align:center;font-weight:700;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .lv-bot{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));padding:14px 16px;border-radius:20px;background:rgba(20,18,17,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #lvBig{display:block;font-size:20px;line-height:1.2}
@@ -849,6 +852,7 @@ details.bmore[open]>*:not(summary){animation:finup .4s cubic-bezier(.22,1,.36,1)
  <div id="lvMark" class="lv-mark" aria-hidden="true"><canvas id="lvMoon"></canvas><div class="sv" id="lvMoonSvg"></div></div>
  <div id="lvArrow" class="lv-arrow" hidden aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <div class="lv-top"><button id="lvClose" type="button" aria-label="Close live view">&times;</button><span id="lvHead" aria-live="polite"></span><button id="lvCam" type="button">Camera</button></div>
+ <button id="lvAlign" class="lv-align" type="button" hidden aria-pressed="false">Moon looks off? Tap to align</button>
  <div class="lv-bot"><b id="lvBig" aria-live="polite"></b><p id="lvSub"></p></div>
 </div>
 <div id="bubble" class="bubble" hidden aria-hidden="true"></div>
@@ -1247,7 +1251,7 @@ html:not(.ml-lit) .ml-lite{display:none}
 @media (min-width:700px){#intro .in-stage{padding-bottom:40px}}
 @media (prefers-reduced-motion:reduce){#intro,#intro *{animation:none!important;transition:none!important}#intro .in-mk,#intro .in-logo b,#intro .in-day>*{opacity:1!important;transform:none!important}}
 </style>
-<script src="app.js?v=4fb13fda8f"></script>
+<script src="app.js?v=91142d3f24"></script>
 
 </body>
 </html>
