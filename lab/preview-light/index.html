@@ -1208,9 +1208,9 @@ html:not(.ml-lit) .ml-lite{display:none}
 #intro .in-top button,#intro .in-ghost{min-height:44px;min-width:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.62);font:700 14px/1 var(--sans);color:var(--ink);cursor:pointer}
 #intro .in-stage{position:relative;z-index:1;width:min(480px,100%);flex:1;min-height:0;display:flex;flex-direction:column;padding:0 22px 22px}
 #intro .in-stage[hidden]{display:none}
-#intro .in-logo{align-items:center;justify-content:center;gap:16px;text-align:center}
-#intro .in-mk{width:92px;height:92px;opacity:0;transform:scale(.86);animation:inLogo 1.5s cubic-bezier(.22,1,.36,1) .15s forwards}
-#intro .in-logo b{font:300 34px/1 var(--sans);font-stretch:112%;letter-spacing:.01em;opacity:0;animation:inRise 1.1s ease .7s forwards}
+#intro .in-logo{align-items:center;justify-content:center;gap:clamp(18px,3.2vh,28px);text-align:center}
+#intro .in-mk{width:clamp(150px,min(54vw,28vh),240px);height:clamp(150px,min(54vw,28vh),240px);opacity:0;transform:scale(.86);animation:inLogo 1.5s cubic-bezier(.22,1,.36,1) .15s forwards}
+#intro .in-logo b{font:300 clamp(40px,12vw,60px)/1 var(--sans);font-stretch:112%;letter-spacing:.01em;opacity:0;animation:inRise 1.1s ease .7s forwards}
 @keyframes inLogo{to{opacity:1;transform:none}}
 @keyframes inRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #intro .in-name{justify-content:center;gap:14px}
