@@ -257,6 +257,9 @@ html{overflow-x:hidden}
 .lv-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
 .lv-top button{min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:22px;background:rgba(20,18,17,.55);color:#fff;font-weight:600;font-size:14px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #lvClose{font-size:24px;padding:0}
+.lv-align{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));min-height:44px;max-width:calc(100% - 24px);padding:0 16px;border:0;border-radius:22px;background:rgba(20,18,17,.55);color:#fff;font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lv-align[hidden]{display:none}
+.lv-align[aria-pressed="true"]{background:#ffe08a;color:#141211}
 #lvHead{flex:1;text-align:center;font-weight:700;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .lv-bot{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));padding:14px 16px;border-radius:20px;background:rgba(20,18,17,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #lvBig{display:block;font-size:20px;line-height:1.2}
@@ -849,6 +852,7 @@ details.bmore[open]>*:not(summary){animation:finup .4s cubic-bezier(.22,1,.36,1)
  <div id="lvMark" class="lv-mark" aria-hidden="true"><canvas id="lvMoon"></canvas><div class="sv" id="lvMoonSvg"></div></div>
  <div id="lvArrow" class="lv-arrow" hidden aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <div class="lv-top"><button id="lvClose" type="button" aria-label="Close live view">&times;</button><span id="lvHead" aria-live="polite"></span><button id="lvCam" type="button">Camera</button></div>
+ <button id="lvAlign" class="lv-align" type="button" hidden aria-pressed="false">Moon looks off? Tap to align</button>
  <div class="lv-bot"><b id="lvBig" aria-live="polite"></b><p id="lvSub"></p></div>
 </div>
 <div id="bubble" class="bubble" hidden aria-hidden="true"></div>
@@ -1208,9 +1212,9 @@ html:not(.ml-lit) .ml-lite{display:none}
 #intro .in-top button,#intro .in-ghost{min-height:44px;min-width:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.62);font:700 14px/1 var(--sans);color:var(--ink);cursor:pointer}
 #intro .in-stage{position:relative;z-index:1;width:min(480px,100%);flex:1;min-height:0;display:flex;flex-direction:column;padding:0 22px 22px}
 #intro .in-stage[hidden]{display:none}
-#intro .in-logo{align-items:center;justify-content:center;gap:16px;text-align:center}
-#intro .in-mk{width:92px;height:92px;opacity:0;transform:scale(.86);animation:inLogo 1.5s cubic-bezier(.22,1,.36,1) .15s forwards}
-#intro .in-logo b{font:300 34px/1 var(--sans);font-stretch:112%;letter-spacing:.01em;opacity:0;animation:inRise 1.1s ease .7s forwards}
+#intro .in-logo{align-items:center;justify-content:center;gap:clamp(18px,3.2vh,28px);text-align:center}
+#intro .in-mk{width:clamp(150px,min(54vw,28vh),240px);height:clamp(150px,min(54vw,28vh),240px);opacity:0;transform:scale(.86);animation:inLogo 1.5s cubic-bezier(.22,1,.36,1) .15s forwards}
+#intro .in-logo b{font:300 clamp(40px,12vw,60px)/1 var(--sans);font-stretch:112%;letter-spacing:.01em;opacity:0;animation:inRise 1.1s ease .7s forwards}
 @keyframes inLogo{to{opacity:1;transform:none}}
 @keyframes inRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #intro .in-name{justify-content:center;gap:14px}
@@ -1247,7 +1251,7 @@ html:not(.ml-lit) .ml-lite{display:none}
 @media (min-width:700px){#intro .in-stage{padding-bottom:40px}}
 @media (prefers-reduced-motion:reduce){#intro,#intro *{animation:none!important;transition:none!important}#intro .in-mk,#intro .in-logo b,#intro .in-day>*{opacity:1!important;transform:none!important}}
 </style>
-<script src="app.js?v=4fb13fda8f"></script>
+<script src="app.js?v=91142d3f24"></script>
 
 </body>
 </html>

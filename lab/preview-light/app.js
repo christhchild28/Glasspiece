@@ -2113,6 +2113,28 @@ function skyAt(ms,lat,lon){
   var chi=Math.atan2(Math.cos(sn.dec)*Math.sin(dRA),Math.sin(sn.dec)*Math.cos(m.dec)-Math.cos(sn.dec)*Math.sin(m.dec)*Math.cos(dRA));
   return {alt:hm.alt-par*Math.cos(hm.alt),geoAlt:hm.alt,az:hm.az,q:hm.q,psi:psi,chi:chi,ill:(1-Math.cos(psi))/2,dist:m.dist,sunAlt:hs.alt,sunAz:hs.az};
 }
+/* ---------- magnetic declination: phones report MAGNETIC north, the sky is laid out from TRUE north (World Magnetic Model 2025, valid 2025 to 2030) ---------- */
+var WMM_C=[-29351.8,0,12,0,-1410.8,4545.4,9.7,-21.5,-2556.6,0,-11.6,0,2951.1,-3133.6,-5.2,-27.7,1649.3,-815.1,-8,-12.1,1361,0,-1.3,0,-2404.1,-56.6,-4.2,4,1243.8,237.5,0.4,-0.3,453.6,-549.5,-15.6,-4.1,895,0,-1.6,0,799.5,278.6,-2.4,-1.1,55.7,-133.9,-6,4.1,-281.1,212,5.6,1.6,12.1,-375.6,-7,-4.4,-233.2,0,0.6,0,368.9,45.4,1.4,-0.5,187.2,220.2,0,2.2,-138.7,-122.9,0.6,0.4,-142,43,2.2,1.7,20.9,106.1,0.9,1.9,64.4,0,-0.2,0,63.8,-18.4,-0.4,0.3,76.9,16.8,0.9,-1.6,-115.7,48.8,1.2,-0.4,-40.9,-59.8,-0.9,0.9,14.9,10.9,0.3,0.7,-60.7,72.7,0.9,0.9,79.5,0,-0,0,-77,-48.9,-0.1,0.6,-8.8,-14.4,-0.1,0.5,59.3,-1,0.5,-0.8,15.8,23.4,-0.1,0,2.5,-7.4,-0.8,-1,-11.1,-25.1,-0.8,0.6,14.2,-2.3,0.8,-0.2,23.2,0,-0.1,0,10.8,7.1,0.2,-0.2,-17.5,-12.6,0,0.5,2,11.4,0.5,-0.4,-21.7,-9.7,-0.1,0.4,16.9,12.7,0.3,-0.5,15,0.7,0.2,-0.6,-16.8,-5.2,-0,0.3,0.9,3.9,0.2,0.2,4.6,0,-0,0,7.8,-24.8,-0.1,-0.3,3,12.2,0.1,0.3,-0.2,8.3,0.3,-0.3,-2.5,-3.3,-0.3,0.3,-13.1,-5.2,0,0.2,2.4,7.2,0.3,-0.1,8.6,-0.6,-0.1,-0.2,-8.7,0.8,0.1,0.4,-12.9,10,-0.1,0.1,-1.3,0,0.1,0,-6.4,3.3,0,0,0.2,0,0.1,-0,2,2.4,0.1,-0.2,-1,5.3,-0,0.1,-0.6,-9.1,-0.3,-0.1,-0.9,0.4,0,0.1,1.5,-4.2,-0.1,0,0.9,-3.8,-0.1,-0.1,-2.7,0.9,-0,0.2,-3.9,-9.1,-0,-0,2.9,0,0,0,-1.5,0,-0,-0,-2.5,2.9,0,0.1,2.4,-0.6,0,-0,-0.6,0.2,0,0.1,-0.1,0.5,-0.1,-0,-0.6,-0.3,0,-0,-0.1,-1.2,-0,0.1,1.1,-1.7,-0.1,-0,-1,-2.9,-0.1,0,-0.2,-1.8,-0.1,0,2.6,-2.3,-0.1,0,-2,0,0,0,-0.2,-1.3,0,-0,0.3,0.7,-0,0,1.2,1,-0,-0.1,-1.3,-1.4,-0,0.1,0.6,-0,-0,-0,0.6,0.6,0.1,-0,0.5,-0.1,-0,-0,-0.1,0.8,0,0,-0.4,0.1,0,-0,-0.2,-1,-0.1,-0,-1.3,0.1,-0,0,-0.7,0.2,-0.1,-0.1];
+function magDecl(latD,lonD,ms){
+  var t=2025+(ms-Date.UTC(2025,0,1))/(365.25*86400000);if(t>2030.5)t=2030.5;if(t<2024.5)t=2024.5;t-=2025;
+  var N=12,rd=Math.PI/180,A=6378.137,E2=0.0066943799901413165,A0=6371.2,ph=Math.max(-89.99,Math.min(89.99,latD))*rd,lam=lonD*rd,sp=Math.sin(ph),cp=Math.cos(ph);
+  var rc=A/Math.sqrt(1-E2*sp*sp),p=rc*cp,z=rc*(1-E2)*sp,r=Math.sqrt(p*p+z*z),phc=Math.asin(z/r),th=Math.PI/2-phc,x=Math.cos(th),s=Math.sin(th);
+  var P=[],dP=[],n,m,i;for(n=0;n<=N;n++){P.push([]);dP.push([]);for(m=0;m<=n;m++){P[n].push(0);dP[n].push(0);}}
+  P[0][0]=1;
+  for(n=1;n<=N;n++)for(m=0;m<=n;m++){
+    if(n===m){var k=n===1?1:Math.sqrt((2*n-1)/(2*n));P[n][n]=k*s*P[n-1][n-1];dP[n][n]=k*(s*dP[n-1][n-1]+x*P[n-1][n-1]);}
+    else{var a2=n>m+1?P[n-2][m]:0,d2=n>m+1?dP[n-2][m]:0,q=Math.sqrt((n-1)*(n-1)-m*m),w=Math.sqrt(n*n-m*m);
+      P[n][m]=((2*n-1)*x*P[n-1][m]-q*a2)/w;dP[n][m]=((2*n-1)*(x*dP[n-1][m]-s*P[n-1][m])-q*d2)/w;}
+  }
+  var Bt=0,Bp=0,Br=0,idx=0,ar;
+  for(n=1;n<=N;n++){ar=Math.pow(A0/r,n+2);
+    for(m=0;m<=n;m++){var g=WMM_C[idx]+t*WMM_C[idx+2],h=WMM_C[idx+1]+t*WMM_C[idx+3];idx+=4;
+      Br+=ar*(n+1)*(g*Math.cos(m*lam)+h*Math.sin(m*lam))*P[n][m];
+      Bt-=ar*(g*Math.cos(m*lam)+h*Math.sin(m*lam))*dP[n][m];
+      Bp+=ar*m*(g*Math.sin(m*lam)-h*Math.cos(m*lam))*P[n][m]/s;}}
+  var dl=phc-ph,Xn=-Bt*Math.cos(dl)+Br*Math.sin(dl);/* rotate from geocentric to geodetic axes */
+  return Math.atan2(Bp,Xn);
+}
 /* ---------- cities and time zones ---------- */
 var CITIES=("New York|40.7128|-74.006|America/New_York;Los Angeles|34.0522|-118.2437|America/Los_Angeles;Chicago|41.8781|-87.6298|America/Chicago;Denver|39.7392|-104.9903|America/Denver;Miami|25.7617|-80.1918|America/New_York;Boston|42.3601|-71.0589|America/New_York;Washington|38.9072|-77.0369|America/New_York;Atlanta|33.749|-84.388|America/New_York;Seattle|47.6062|-122.3321|America/Los_Angeles;San Francisco|37.7749|-122.4194|America/Los_Angeles;Anchorage|61.2181|-149.9003|America/Anchorage;Honolulu|21.3069|-157.8583|Pacific/Honolulu;Toronto|43.6532|-79.3832|America/Toronto;Vancouver|49.2827|-123.1207|America/Vancouver;Mexico City|19.4326|-99.1332|America/Mexico_City;Port of Spain|10.6549|-61.5019|America/Port_of_Spain;Kingston|17.9712|-76.7936|America/Jamaica;Bridgetown|13.1132|-59.5988|America/Barbados;Nassau|25.0443|-77.3504|America/Nassau;Santo Domingo|18.4861|-69.9312|America/Santo_Domingo;San Juan|18.4655|-66.1057|America/Puerto_Rico;Havana|23.1136|-82.3666|America/Havana;Bogota|4.711|-74.0721|America/Bogota;Lima|-12.0464|-77.0428|America/Lima;Sao Paulo|-23.5505|-46.6333|America/Sao_Paulo;Buenos Aires|-34.6037|-58.3816|America/Argentina/Buenos_Aires;Santiago|-33.4489|-70.6693|America/Santiago;Reykjavik|64.1466|-21.9426|Atlantic/Reykjavik;London|51.5074|-0.1278|Europe/London;Dublin|53.3498|-6.2603|Europe/Dublin;Paris|48.8566|2.3522|Europe/Paris;Madrid|40.4168|-3.7038|Europe/Madrid;Lisbon|38.7223|-9.1393|Europe/Lisbon;Rome|41.9028|12.4964|Europe/Rome;Berlin|52.52|13.405|Europe/Berlin;Amsterdam|52.3676|4.9041|Europe/Amsterdam;Stockholm|59.3293|18.0686|Europe/Stockholm;Athens|37.9838|23.7275|Europe/Athens;Istanbul|41.0082|28.9784|Europe/Istanbul;Moscow|55.7558|37.6173|Europe/Moscow;Cairo|30.0444|31.2357|Africa/Cairo;Lagos|6.5244|3.3792|Africa/Lagos;Nairobi|-1.2921|36.8219|Africa/Nairobi;Johannesburg|-26.2041|28.0473|Africa/Johannesburg;Dubai|25.2048|55.2708|Asia/Dubai;Mumbai|19.076|72.8777|Asia/Kolkata;Delhi|28.6139|77.209|Asia/Kolkata;Bangkok|13.7563|100.5018|Asia/Bangkok;Singapore|1.3521|103.8198|Asia/Singapore;Hong Kong|22.3193|114.1694|Asia/Hong_Kong;Shanghai|31.2304|121.4737|Asia/Shanghai;Seoul|37.5665|126.978|Asia/Seoul;Tokyo|35.6762|139.6503|Asia/Tokyo;Sydney|-33.8688|151.2093|Australia/Sydney;Auckland|-36.8509|174.7645|Pacific/Auckland").split(";").map(function(r){var a=r.split("|");return {n:a[0],lat:+a[1],lon:+a[2],tz:a[3]};});
 var tzFmt=tzFmt||{};
@@ -2296,7 +2318,7 @@ function fdUpdate(){
   $("fdT").textContent=fdTime(ms);$("fdRange").value=fd.min;$("fdRange").setAttribute("aria-valuetext",fdTime(ms));
   if(up){
     $("fdBig").textContent="Face "+BN[bi(s.az)]+" ("+Math.round(az)+"°)";
-    $("fdSub").textContent="Raise your phone "+Math.round(alt)+"° above the horizon, "+fists(alt)+". Turn until a compass app reads "+Math.round(az)+"°.";
+    $("fdSub").textContent="Raise your phone "+Math.round(alt)+"° above the horizon, "+fists(alt)+". Turn until a compass app reads "+Math.round(az)+"° (true north) or "+Math.round(((az-magDecl(c.lat,c.lon,ms)/RAD)%360+360)%360)+"° (magnetic north).";
   }else{
     var nr=nextRise(ms);$("fdBig").textContent="Below the horizon";
     $("fdSub").textContent=nr?"Rises at "+fdTime(nr.ms)+(fdDayKey(nr.ms)!==fdDayKey(ms)?" the next day":"")+", toward "+BN[bi(nr.az)]+" ("+Math.round(nr.az/RAD)+"°).":"It does not rise in the next 40 hours.";
@@ -2386,7 +2408,7 @@ function fdGps(){
   },function(err){m.textContent=err&&err.code===1?"Location access was turned off. You can allow it in your browser or phone settings, or pick a city.":"Couldn't get your location. Pick a city or try again.";m.hidden=false;},{enableHighAccuracy:false,timeout:15000,maximumAge:600000});
 }
 /* ---------- live view: camera plus compass, with an on-screen marker where the moon is ---------- */
-var lv={on:false,stream:null,cols:null,raw:null,off:null,abs:false,last:0,sky:null,skyT:0,gl:null,hit:false,raf:0,cam:true,t0:0};
+var lv={on:false,stream:null,cols:null,raw:null,off:null,abs:false,last:0,sky:null,skyT:0,gl:null,hit:false,raf:0,cam:true,t0:0,decl:0,cal:0,aim:false,fr:null};
 function lvVec(az,alt){return [Math.sin(az)*Math.cos(alt),Math.cos(az)*Math.cos(alt),Math.sin(alt)];}
 function lvDot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
 function lvOri(e){
@@ -2407,14 +2429,14 @@ function lvOri(e){
 function lvFrame(){
   if(!lv.on)return;lv.raf=requestAnimationFrame(lvFrame);
   var c=CITIES[fd.city],now=Date.now(),W=innerWidth,H=innerHeight;
-  if(!lv.sky||now-lv.skyT>2000){lv.sky=skyAt(now,c.lat,c.lon);lv.skyT=now;lvMoonPaint();}
+  if(!lv.sky||now-lv.skyT>2000){lv.sky=skyAt(now,c.lat,c.lon);lv.decl=magDecl(c.lat,c.lon,now);lv.skyT=now;lvMoonPaint();}
   var s=lv.sky,up=s.geoAlt>=0.125*RAD,az=s.az,alt=s.alt,mk=$("lvMark"),ar=$("lvArrow"),R=180/Math.PI;
   mk.classList.toggle("down",!up);
   var ang=0;try{ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;}catch(x){}
   var have=lv.cols&&lv.off!=null&&performance.now()-lv.last<2500;
   var where=up?"Face "+BN[bi(az)]+" ("+Math.round(az*R)+"°) and raise your phone "+Math.round(Math.max(0,alt*R))+"°.":"";
   if(!have){
-    mk.style.transform="translate(-200px,-200px)";ar.hidden=true;$("lvRet").classList.remove("hit");
+    mk.style.transform="translate(-200px,-200px)";ar.hidden=true;$("lvRet").classList.remove("hit");lv.fr=null;lvAlignShow(false);
     var waited=performance.now()-lv.t0>2500;
     $("lvHead").textContent=waited?"No compass":"Starting compass…";
     $("lvBig").textContent=waited?(lv.denied?"Motion access is off":"No compass on this device"):"Hold your phone up";
@@ -2422,8 +2444,10 @@ function lvFrame(){
     return;
   }
   var X=lv.cols[0],Y=lv.cols[1],Z=lv.cols[2],F=[-Z[0],-Z[1],-Z[2]];
-  var m=lvVec(az-lv.off,alt),d=lvDot(m,F),x=lvDot(m,X),y=lvDot(m,Y);
+  var offT=lv.off+lv.decl+lv.cal; /* compass is magnetic: add declination to get true north, plus any tap-to-align correction */
+  var m=lvVec(az-offT,alt),d=lvDot(m,F),x=lvDot(m,X),y=lvDot(m,Y);
   var f=(H/2)/Math.tan(31*Math.PI/180),sx,sy,on=false;
+  lv.fr={X:X,Y:Y,F:F,W:W,H:H,f:f,az:az,base:lv.off+lv.decl};lvAlignShow(up&&lv.cam);
   if(d>.05){sx=W/2+f*x/d;sy=H/2-f*y/d;on=sx>24&&sx<W-24&&sy>80&&sy<H-150;}
   if(on){mk.style.transform="translate("+sx.toFixed(1)+"px,"+sy.toFixed(1)+"px)";ar.hidden=true;}
   else{
@@ -2431,7 +2455,7 @@ function lvFrame(){
     var th=Math.atan2(-y,x),cx=W/2,cy=(80+H-150)/2,rx=W/2-44,ry=(H-150-80)/2-20,t=Math.min(Math.abs(rx/(Math.cos(th)||1e-6)),Math.abs(ry/(Math.sin(th)||1e-6)));
     ar.style.transform="translate("+(cx+Math.cos(th)*t).toFixed(1)+"px,"+(cy+Math.sin(th)*t).toFixed(1)+"px) rotate("+(th*R).toFixed(1)+"deg)";
   }
-  var camAz=Math.atan2(F[0],F[1])+lv.off,camAlt=Math.asin(Math.max(-1,Math.min(1,F[2])));
+  var camAz=Math.atan2(F[0],F[1])+offT,camAlt=Math.asin(Math.max(-1,Math.min(1,F[2])));
   camAz=((camAz%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
   var dAz=Math.atan2(Math.sin(az-camAz),Math.cos(az-camAz))*R,dAlt=(alt-camAlt)*R,sep=Math.acos(Math.max(-1,Math.min(1,d)))*R,hit=sep<4;
   $("lvHead").textContent="Facing "+BA[bi(camAz)]+" "+Math.round(camAz*R)+"°";
@@ -2451,6 +2475,17 @@ function lvFrame(){
     $("lvSub").textContent="The marker shows where it is under the ground. "+(nr?"It rises at "+fdTime(nr.ms)+(fdDayKey(nr.ms)!==fdDayKey(now)?" tomorrow":"")+", toward "+BN[bi(nr.az)]+".":"");
   }
 }
+function lvAlignShow(v){var b=$("lvAlign");if(b.hidden===!v)return;b.hidden=!v;if(!v&&lv.aim){lv.aim=false;lvAlignUi();}}
+function lvAlignUi(){var b=$("lvAlign");b.textContent=lv.aim?"Tap the real moon · Cancel":lv.cal?"Aligned · tap to redo":"Moon looks off? Tap to align";b.setAttribute("aria-pressed",lv.aim?"true":"false");}
+/* the compass can be pushed off by steel and wiring; one tap on the real moon cancels that error for this session */
+function lvAlignTap(e){
+  if(!lv.on||!lv.aim||!lv.fr||e.target.closest("button"))return;
+  var q=lv.fr,a=(e.clientX-q.W/2)/q.f,b=-(e.clientY-q.H/2)/q.f,
+  v=[a*q.X[0]+b*q.Y[0]+q.F[0],a*q.X[1]+b*q.Y[1]+q.F[1]],d=q.az-(Math.atan2(v[0],v[1])+q.base);
+  d=Math.atan2(Math.sin(d),Math.cos(d));
+  if(Math.abs(d)>40*Math.PI/180)return; /* too far from the predicted moon: not a tap on the moon */
+  lv.cal=d;lv.aim=false;lvAlignUi();
+}
 function lvMoonPaint(){
   var s=lv.sky;if(!s)return;var g=lv.gl;
   if(g&&g.ok&&g.ready){var sp=Math.sin(s.psi),Lx=-Math.sin(s.chi)*sp,Ly=Math.cos(s.chi)*sp,cq=Math.cos(s.q),sq=Math.sin(s.q);g.p.L=[Lx*cq+Ly*sq,-Lx*sq+Ly*cq,-Math.cos(s.psi)];g.p.roll=s.q;g.p.ill=s.ill;g.draw();}
@@ -2467,7 +2502,7 @@ function lvCamera(on){
   }).catch(function(){lv.cam=false;$("lvCam").textContent="Camera off";});
 }
 function openLive(){
-  if(lv.on)return;lv.on=true;lv.cols=null;lv.off=null;lv.abs=false;lv.last=0;lv.sky=null;lv.hit=false;lv.denied=false;lv.t0=performance.now();
+  if(lv.on)return;lv.on=true;lv.cols=null;lv.off=null;lv.abs=false;lv.last=0;lv.sky=null;lv.hit=false;lv.denied=false;lv.t0=performance.now();lv.cal=0;lv.aim=false;lv.fr=null;lvAlignUi();
   var L=$("live");L.hidden=false;
   if(!lv.gl){lv.gl=new MoonGL($("lvMoon"));if(lv.gl.ok&&moonReady)lv.gl.setTex(moonImg);if(!lv.gl.ok)$("lvMoon").hidden=true;}
   else if(lv.gl.ok&&!lv.gl.ready&&moonReady)lv.gl.setTex(moonImg);
@@ -2502,6 +2537,7 @@ function openFinder(){
       $("fdGps").hidden=false;$("fdGps").addEventListener("click",fdGps);$("fdFilter").placeholder="Filter, or search any place";
       if(navigator.mediaDevices||typeof DeviceOrientationEvent!=="undefined"){$("fdLive").hidden=false;$("fdLive").addEventListener("click",openLive);}
       $("lvClose").addEventListener("click",closeLive);$("lvCam").addEventListener("click",function(){lvCamera(!lv.cam);});
+      $("lvAlign").addEventListener("click",function(){lv.aim=!lv.aim;lvAlignUi();});$("live").addEventListener("click",lvAlignTap);
     }
     fd.gl=new MoonGL($("fmoon"));
     if(fd.gl.ok){if(moonReady)fd.gl.setTex(moonImg);}else{$("fmoon").hidden=true;$("fmoonSvg").innerHTML=moonSvg(128,mg.p);}
@@ -2514,7 +2550,7 @@ function openFinder(){
       var p=tzParts(c.tz,x.ms);fd.min=Math.min(1435,Math.round((p.hour*60+p.minute)/5)*5);fdUpdate();
     });
     document.addEventListener("keydown",function(e){
-      if(lv.on){if(e.key==="Escape")closeLive();else if(e.key==="Tab"){e.preventDefault();var lb=[$("lvClose"),$("lvCam")],li=lb.indexOf(document.activeElement);lb[(li+(e.shiftKey?-1:1)+2)%2].focus();}return;}
+      if(lv.on){if(e.key==="Escape"){if(lv.aim){lv.aim=false;lvAlignUi();}else closeLive();}else if(e.key==="Tab"){e.preventDefault();var lb=[$("lvClose"),$("lvCam"),$("lvAlign")].filter(function(el){return !el.hidden;}),li=lb.indexOf(document.activeElement);lb[(li+(e.shiftKey?-1:1)+lb.length)%lb.length].focus();}return;}
       if(!fd.open)return;
       if(e.key==="Escape"){if(!$("fdPick").hidden){fdPick(false);$("fdPlaceBtn").focus({preventScroll:true});return;}closeFinder();return;}
       if(e.key==="Tab"){var els=[].slice.call(f.querySelectorAll("button:not([disabled]):not([hidden]),input")).filter(function(el){return el.offsetParent!==null;});if(!els.length)return;var first=els[0],last=els[els.length-1];
