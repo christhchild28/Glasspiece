@@ -2656,7 +2656,7 @@ var gest=null;
   var col=document.querySelector(".board-col"),dist=function(t){var dx=t[0].clientX-t[1].clientX,dy=t[0].clientY-t[1].clientY;return Math.sqrt(dx*dx+dy*dy);};
   col.addEventListener("touchstart",function(e){
     if(state.tab!=="glass")return;
-    if(e.target.closest&&e.target.closest("#slate")){gest=null;return;}
+    if(e.target.closest&&e.target.closest("#slate,.legend")){gest=null;return;}
     if(e.touches.length===2){gest={pinch:true,d0:dist(e.touches),done:false};tap=null;drag=null;if(state.draft&&!state.blk){state.draft=null;drawOverlay();}e.preventDefault();return;}
     if(e.touches.length===1&&!gest)gest={x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()};
   },{passive:false});
@@ -4319,7 +4319,7 @@ document.addEventListener("click",function(){setTimeout(paintSky,60);},true);
     if(location.hash==="#intro")try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
   }
   function build(){
-    var src="";var im=document.querySelector(".brandbtn img.mk");if(im)src=im.getAttribute("src")||"";
+    var src="intro-mark.png"; /* sharp vector mark: the small header bitmap would blur at this size */
     el=document.createElement("div");el.id="intro";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-labelledby","inHi");el.dataset.stage="logo";
     el.innerHTML='<div class="in-glow" aria-hidden="true"></div>'+
      '<div class="in-top"><button type="button" id="inSnd" aria-pressed="'+(!muted)+'" aria-label="Chime sound">'+(muted?"Sound off":"Sound on")+'</button><button type="button" id="inSkip">Skip</button></div>'+
