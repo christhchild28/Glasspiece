@@ -244,6 +244,8 @@ html{overflow-x:hidden}
 .fd-live[hidden]{display:none}
 .live{position:fixed;inset:0;z-index:60;background:#0b0f1a;color:#fff;overflow:hidden;touch-action:none}
 .live[hidden]{display:none}
+.lv-bot{transition:opacity .9s ease}.live.intro .lv-bot{opacity:0}
+.lv-mark.cu::after{display:none}.lvc-art img{display:block;width:72px;height:72px}
 .lv-dome{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .lv-time{display:flex;align-items:center;gap:10px;margin-top:10px}.lv-time input{flex:1;min-width:0;height:32px;accent-color:#ffe08a}
 .lv-time button,.lv-tl button{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:rgba(255,255,255,.16);color:#fff;font-weight:600;font-size:13px;cursor:pointer}
@@ -1268,7 +1270,7 @@ html:not(.ml-lit) .ml-lite{display:none}
 @media (min-width:700px){#intro .in-stage{padding-bottom:40px}}
 @media (prefers-reduced-motion:reduce){#intro,#intro *{animation:none!important;transition:none!important}#intro .in-mk,#intro .in-logo b,#intro .in-day>*{opacity:1!important;transform:none!important}}
 </style>
-<script src="app.js?v=5f42a1b6dd"></script>
+<script src="app.js?v=20392c487c"></script>
 
 </body>
 </html>
