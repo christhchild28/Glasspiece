@@ -244,6 +244,20 @@ html{overflow-x:hidden}
 .fd-live[hidden]{display:none}
 .live{position:fixed;inset:0;z-index:60;background:#0b0f1a;color:#fff;overflow:hidden;touch-action:none}
 .live[hidden]{display:none}
+.lv-dome{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lv-time{display:flex;align-items:center;gap:10px;margin-top:10px}.lv-time input{flex:1;min-width:0;height:32px;accent-color:#ffe08a}
+.lv-time button,.lv-tl button{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:rgba(255,255,255,.16);color:#fff;font-weight:600;font-size:13px;cursor:pointer}
+.lv-tl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;font-size:13px;color:rgba(255,255,255,.82)}
+.live.card .lv-bot{display:none}
+.lv-card{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-height:62%;overflow:auto;padding:14px 16px 16px;border-radius:22px;background:rgba(14,16,28,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.lv-card[hidden]{display:none}
+.lvc-hd{display:flex;align-items:center;gap:12px}.lvc-art{flex:0 0 auto;width:72px;height:72px}.lvc-art svg{width:72px;height:72px}.lvc-t{flex:1;min-width:0}
+.lvc-t h2{margin:0;font-size:22px;line-height:1.15}.lvc-t p{margin:2px 0 0;font-size:13px;color:rgba(255,255,255,.7)}
+#lvcX{flex:0 0 auto;width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.lvc-now{margin:10px 0 0;font-size:14px;font-weight:600;color:#ffe08a}
+.lvc-bl{margin:8px 0 0;font-size:15px;line-height:1.45;color:rgba(255,255,255,.92)}
+.lvc-f{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.lvc-f li{display:flex;justify-content:space-between;gap:14px;font-size:13px;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}.lvc-f span{color:rgba(255,255,255,.65)}.lvc-f b{text-align:right;font-weight:600}
+.lvc-m{margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(255,224,138,.1);font-size:14px}.lvc-m ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}.lvc-m button{width:100%;min-height:40px;text-align:left;padding:6px 10px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:14px;cursor:pointer}
 .live video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .lv-sky{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,#24304d 0%,#0b0f1a 70%)}
 .lv-sky.cam{background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 65%,rgba(0,0,0,.45))}
@@ -848,13 +862,15 @@ details.bmore[open]>*:not(summary){animation:finup .4s cubic-bezier(.22,1,.36,1)
 </div>
 <div id="live" class="live" hidden role="dialog" aria-modal="true" aria-label="Live moon view">
  <video id="lvVid" playsinline muted autoplay></video>
- <div id="lvSky" class="lv-sky"></div>
+ <div id="lvSky" class="lv-sky" hidden></div>
+ <canvas id="lvDome" class="lv-dome" aria-hidden="true"></canvas>
  <div id="lvRet" class="lv-ret" aria-hidden="true"></div>
  <div id="lvMark" class="lv-mark" aria-hidden="true"><canvas id="lvMoon"></canvas><div class="sv" id="lvMoonSvg"></div></div>
  <div id="lvArrow" class="lv-arrow" hidden aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <div class="lv-top"><button id="lvClose" type="button" aria-label="Close live view">&times;</button><span id="lvHead" aria-live="polite"></span><button id="lvCam" type="button">Camera</button></div>
  <button id="lvAlign" class="lv-align" type="button" hidden aria-pressed="false">Moon looks off? Tap to align</button>
- <div class="lv-bot"><b id="lvBig" aria-live="polite"></b><p id="lvSub"></p></div>
+ <div class="lv-bot"><b id="lvBig" aria-live="polite"></b><p id="lvSub"></p><div class="lv-time"><input id="lvT" type="range" min="0" max="168" step="1" value="0" aria-label="Preview the sky later, up to a week ahead"><button id="lvTNow" type="button" hidden>Now</button></div><div class="lv-tl"><span id="lvTL">Now</span><button id="lvRoad" type="button">Moon's road</button></div></div>
+ <div id="lvCard" class="lv-card" hidden role="region" aria-label="Sky object details"></div>
 </div>
 <div id="bubble" class="bubble" hidden aria-hidden="true"></div>
 <style>
@@ -1252,7 +1268,7 @@ html:not(.ml-lit) .ml-lite{display:none}
 @media (min-width:700px){#intro .in-stage{padding-bottom:40px}}
 @media (prefers-reduced-motion:reduce){#intro,#intro *{animation:none!important;transition:none!important}#intro .in-mk,#intro .in-logo b,#intro .in-day>*{opacity:1!important;transform:none!important}}
 </style>
-<script src="app.js?v=430e71eb81"></script>
+<script src="app.js?v=5f42a1b6dd"></script>
 
 </body>
 </html>
