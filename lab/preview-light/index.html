@@ -246,6 +246,12 @@ html{overflow-x:hidden}
 .live[hidden]{display:none}
 .lv-bot{transition:opacity .9s ease}.live.intro .lv-bot{opacity:0}
 .lv-mark.cu::after{display:none}.lvc-art img{display:block;width:72px;height:72px}
+.lvc-art{position:relative;padding:0;border:0;background:none;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}.lvc-art img{object-fit:cover;border-radius:16px}.lvc-art i{position:absolute;right:2px;bottom:2px;width:22px;height:22px;border-radius:11px;background:rgba(0,0,0,.62);color:#fff;font:600 13px/22px system-ui;text-align:center;font-style:normal}
+.lv-pic{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 40%,#1b2038 0,#06070f 74%);color:#fff;touch-action:none}.lv-pic[hidden]{display:none}
+.lvp-top{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 12px 8px}.lvp-top #lvpX{width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1}
+.lvp-tabs{display:flex;gap:4px;padding:3px;border-radius:22px;background:rgba(255,255,255,.1);margin-left:auto}.lvp-tabs button{min-width:72px;height:38px;border:0;border-radius:19px;background:none;color:#cfd3ea;font:600 15px system-ui}.lvp-tabs button[aria-selected=true]{background:#fff;color:#10121e}
+.lvp-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 10px}.lvp-stage canvas{width:min(100%,62vh);aspect-ratio:1;max-height:100%;touch-action:none;cursor:grab}.lvp-stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}.lvp-msg{position:absolute;left:20px;right:20px;text-align:center;color:#b9bedb;font:15px system-ui;margin:0}.lvp-msg:empty{display:none}
+.lvp-cap{padding:8px 18px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:3px}.lvp-cap b{font:700 20px system-ui}.lvp-cap span{font:14px/1.35 system-ui;color:#aeb4d4}.lvp-cap a{color:#ffd98a}
 .lv-dome{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .lv-time{display:flex;align-items:center;gap:10px;margin-top:10px}.lv-time input{flex:1;min-width:0;height:32px;accent-color:#ffe08a}
 .lv-time button,.lv-tl button{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:rgba(255,255,255,.16);color:#fff;font-weight:600;font-size:13px;cursor:pointer}
@@ -873,6 +879,7 @@ details.bmore[open]>*:not(summary){animation:finup .4s cubic-bezier(.22,1,.36,1)
  <button id="lvAlign" class="lv-align" type="button" hidden aria-pressed="false">Moon looks off? Tap to align</button>
  <div class="lv-bot"><b id="lvBig" aria-live="polite"></b><p id="lvSub"></p><div class="lv-time"><input id="lvT" type="range" min="0" max="168" step="1" value="0" aria-label="Preview the sky later, up to a week ahead"><button id="lvTNow" type="button" hidden>Now</button></div><div class="lv-tl"><span id="lvTL">Now</span><button id="lvRoad" type="button">Moon's road</button></div></div>
  <div id="lvCard" class="lv-card" hidden role="region" aria-label="Sky object details"></div>
+<div id="lvPic" class="lv-pic" hidden role="dialog" aria-label="Larger picture"></div>
 </div>
 <div id="bubble" class="bubble" hidden aria-hidden="true"></div>
 <style>
@@ -1270,7 +1277,7 @@ html:not(.ml-lit) .ml-lite{display:none}
 @media (min-width:700px){#intro .in-stage{padding-bottom:40px}}
 @media (prefers-reduced-motion:reduce){#intro,#intro *{animation:none!important;transition:none!important}#intro .in-mk,#intro .in-logo b,#intro .in-day>*{opacity:1!important;transform:none!important}}
 </style>
-<script src="app.js?v=20392c487c"></script>
+<script src="app.js?v=cda0b089d1"></script>
 
 </body>
 </html>

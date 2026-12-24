@@ -2618,15 +2618,15 @@ function skSunSprite(S){
 }
 function skStarSprite(S,hex){
   var cv=skMk(S,S),c=cv.getContext("2d"),h=S/2,col=skRGB(hex),ru=S*.1,g=c.createRadialGradient(h,h,0,h,h,h);
-  g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.12,skCss(col,.9));g.addColorStop(.3,skCss(col,.28));g.addColorStop(.62,skCss(col,.07));g.addColorStop(1,skCss(col,0));
+  g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.12,skCss(col,.9));g.addColorStop(.3,skCss(col,.2));g.addColorStop(.62,skCss(col,.04));g.addColorStop(1,skCss(col,0));
   c.fillStyle=g;c.fillRect(0,0,S,S);
   var pc=skMk(S,S),pcx=pc.getContext("2d"),im=pcx.createImageData(S,S),d=im.data,px,py,o=0;
   for(py=0;py<S;py++)for(px=0;px<S;px++,o+=4){var x=(px+.5-h)/ru,y=(py+.5-h)/ru,r2=x*x+y*y;if(r2>1.1)continue;var cov=Math.min(1,(1-Math.sqrt(r2))*ru+.5);
     var z=Math.sqrt(Math.max(0,1-r2)),k=.78+.22*z+(skFbm(x*8,y*8,2,3)-.35)*.3;
-    d[o]=clamp((col[0]*.4+255*.6)*k,0,255);d[o+1]=clamp((col[1]*.4+255*.6)*k,0,255);d[o+2]=clamp((col[2]*.4+255*.6)*k,0,255);d[o+3]=cov*255;}
+    d[o]=clamp((col[0]*.72+255*.28)*k,0,255);d[o+1]=clamp((col[1]*.72+255*.28)*k,0,255);d[o+2]=clamp((col[2]*.72+255*.28)*k,0,255);d[o+3]=cov*255;}
   pcx.putImageData(im,0,0);c.drawImage(pc,0,0);
   c.globalCompositeOperation="lighter";
-  [[1,0],[0,1]].forEach(function(a){var gg=c.createLinearGradient(h-a[0]*h,h-a[1]*h,h+a[0]*h,h+a[1]*h);gg.addColorStop(0,skCss(col,0));gg.addColorStop(.5,skCss(col,.55));gg.addColorStop(1,skCss(col,0));c.fillStyle=gg;c.fillRect(a[0]?0:h-1,a[1]?0:h-1,a[0]?S:2,a[1]?S:2);});
+  [[1,0],[0,1]].forEach(function(a){var gg=c.createLinearGradient(h-a[0]*h,h-a[1]*h,h+a[0]*h,h+a[1]*h);gg.addColorStop(0,skCss(col,0));gg.addColorStop(.34,skCss(col,0));gg.addColorStop(.5,skCss(col,.6));gg.addColorStop(.66,skCss(col,0));gg.addColorStop(1,skCss(col,0));c.fillStyle=gg;c.fillRect(a[0]?0:h-1,a[1]?0:h-1,a[0]?S:2,a[1]?S:2);});
   return cv;
 }
 /* deep-sky objects: a few well-known ones, drawn as soft glows and, close up, as little pictures */
@@ -2839,7 +2839,7 @@ function skDraw(vb,f,W,H,sky,fx){
     var T=skCuT(W,H),o=cuObj,q0=P(o.v)||[hw,hh],px0=q0[0]+(T.x-q0[0])*ew,py0=q0[1]+(T.y-q0[1])*ew,sc;
     var big=SK.cu&&SK.cu[cuId],spr2=big||skPic(o,96,vb);
     if(spr2){var ruF=o.type==="pl"?SKP[o.id].ru:o.type==="sun"?.3:o.type==="st"?.1:.5,Rn=o.type==="pl"?Math.max(5,Math.min(9,5.6-SK.pl[o.id].mag*.6)):o.type==="sun"?16:o.type==="dso"?Math.max(14,o.d.sz*.5*RAD*f):10,
-      Rt=T.R*(o.id==="sat"?.46:o.type==="dso"?1.15:o.type==="st"?1.25:1),Rc=Rn+(Rt-Rn)*ew*ew*(3-2*ew),sz2=Rc/ruF*2;
+      Rt=T.R*(o.id==="sat"?.46:o.type==="dso"?1.15:o.type==="st"?.3:1),Rc=Rn+(Rt-Rn)*ew*ew*(3-2*ew),sz2=Rc/ruF*2;
       cx.globalAlpha=1;if(o.type==="dso"||o.type==="st")cx.globalCompositeOperation="lighter";
       cx.drawImage(spr2,px0-sz2/2,py0-sz2/2,sz2,sz2);cx.globalCompositeOperation="source-over";}
   }
@@ -2915,6 +2915,112 @@ function skArt(o){
   else b='<circle cx="48" cy="48" r="20" fill="#a9a29b"/><circle cx="40" cy="42" r="4" fill="#8a847e"/><circle cx="55" cy="54" r="5" fill="#8a847e"/><circle cx="50" cy="38" r="2.6" fill="#8a847e"/>';
   return svg+b+'</svg>';
 }
+/* ---- the big picture: a spinnable 3D body, plus a live photo from Wikipedia ---- */
+var SKW={},SKWT={mer:"Mercury (planet)",ven:"Venus",mar:"Mars",jup:"Jupiter",sat:"Saturn",sun:"Sun",moon:"Moon"};
+function skWiki(o){
+  if(SKW[o.id])return SKW[o.id];
+  var n=o.type==="dso"?o.d.n:o.name,ts=SKWT[o.id]?[SKWT[o.id]]:o.type==="st"?[n,n+" (star)"]:[n],i=0;
+  var p=new Promise(function(res){
+    function next(){
+      if(i>=ts.length)return res(null);
+      var t=ts[i++];
+      try{fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t.replace(/ /g,"_"))).then(function(r){return r.ok?r.json():null;}).then(function(j){
+        if(!j||j.type==="disambiguation"||!j.thumbnail)return next();
+        var oi=j.originalimage,src=j.thumbnail.source,big=src;
+        if(oi&&oi.width<=960)big=oi.source;else if(/\/\d+px-/.test(src))big=src.replace(/\/\d+px-/,"/960px-");
+        res({img:big,small:src,page:(j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page)||"https://en.wikipedia.org/wiki/"+encodeURIComponent(t.replace(/ /g,"_")),title:j.title,desc:j.description||""});
+      }).catch(next);}catch(e){res(null);}
+    }
+    next();
+  });
+  SKW[o.id]=p;p.then(function(r){if(!r)delete SKW[o.id];});return p;
+}
+/* an equirectangular colour map, made once per object */
+function skSpinTex(o){
+  SK.tx=SK.tx||{};if(SK.tx[o.id])return SK.tx[o.id];
+  var W=400,H=200,d=new Uint8ClampedArray(W*H*3),x,y,k=0,id=o.id,col=o.type==="st"?(o.s.bv>1.3?[255,150,92]:skRGB(skStarCol(o.s.bv))):null,sc=o.type==="st"&&o.s.bv>1?2.2:5.5;
+  for(y=0;y<H;y++){var lat=Math.PI*(.5-(y+.5)/H),sl=Math.sin(lat),cl=Math.cos(lat);
+    for(x=0;x<W;x++,k+=3){var lon=(x+.5)/W*6.2832,X3=cl*Math.cos(lon),Z3=cl*Math.sin(lon),c,n;
+      if(o.type==="pl")c=skBodyCol(id,X3,sl,Z3,sl,lon);
+      else if(o.type==="sun"){n=skFbm(X3*7,sl*7,Z3*7,4);var sp=skSm(.6,.68,skFbm(X3*2.6+4,sl*2.6,Z3*2.6,3))*(1-skSm(.3,.55,Math.abs(lat))),kk=.8+.55*(n-.35)+.1;kk*=1-.72*sp;c=[255*kk,(208+34*n)*kk,(112+66*n)*kk];}
+      else{n=skFbm(X3*sc,sl*sc,Z3*sc,4);var k2=.6+.9*(n-.2);c=[(col[0]*.85+255*.15)*k2,(col[1]*.85+255*.15)*k2,(col[2]*.85+255*.15)*k2];}
+      d[k]=clamp(c[0],0,255);d[k+1]=clamp(c[1],0,255);d[k+2]=clamp(c[2],0,255);}}
+  return SK.tx[o.id]={d:d,W:W,H:H};
+}
+var SKPV=null;
+function skPicClose(){var e=$("lvPic");if(!e)return;if(SKPV){cancelAnimationFrame(SKPV.raf);SKPV=null;}e.hidden=true;e.innerHTML="";}
+function skPicOpen(o){
+  var e=$("lvPic");if(!e)return;skPicClose();
+  var body=o.type==="pl"||o.type==="sun"||o.type==="st"||o.type==="moon",views=body?["3D","Photo"]:["Photo","Drawn"],cur=views[0];
+  e.innerHTML='<div class="lvp-top"><button type="button" id="lvpX" aria-label="Close picture">&times;</button><div class="lvp-tabs" role="tablist">'+views.map(function(v){return '<button type="button" role="tab" data-v="'+v+'">'+v+'</button>';}).join("")+'</div></div>'+
+    '<div class="lvp-stage"><canvas id="lvpC" hidden></canvas><img id="lvpI" alt="" hidden><p id="lvpM" class="lvp-msg"></p></div>'+
+    '<div class="lvp-cap"><b>'+esc(o.name)+'</b><span id="lvpS"></span></div>';
+  e.hidden=false;
+  var cv=$("lvpC"),im=$("lvpI"),msg=$("lvpM"),cap=$("lvpS"),V=SKPV={raf:0,spin:0,vel:.45,drag:null,view:"",o:o,stop:false};
+  var S=340,ctx=cv.getContext("2d"),idata=null,moonPix=null,fN=0,fT=0;
+  var phaseP=0;if(o.type==="moon"){var p=tzParts(CITIES[fd.city].tz,SK.jd?(SK.jd-2440587.5)*86400000:Date.now());phaseP=moonOf(p.year,p.month-1,p.day).p;}
+  function hint(t){cap.textContent=t;}
+  function drawSphere(){
+    var tex=skSpinTex(o),TW=tex.W,TH=tex.H,td=tex.d,em=o.type==="sun"||o.type==="st",sat=o.id==="sat",R=S*(sat?.2:em?.33:.42),h=S/2,tl=sat?.5:.42,ct=Math.cos(tl),st=Math.sin(tl),
+      Lx=-.5,Ly=.32,Lz=.8,ln=Math.sqrt(Lx*Lx+Ly*Ly+Lz*Lz);Lx/=ln;Ly/=ln;Lz/=ln;
+    if(!idata)idata=ctx.createImageData(S,S);var d=idata.data,px,py,q=0,spin=V.spin;
+    for(py=0;py<S;py++)for(px=0;px<S;px++,q+=4){
+      var x=(px+.5-h)/R,y=-(py+.5-h)/R,r2=x*x+y*y;if(r2>1.04){d[q+3]=0;continue;}
+      var cov=Math.min(1,(1-Math.sqrt(r2))*R+.5);if(cov<=0){d[q+3]=0;continue;}
+      var z=Math.sqrt(Math.max(0,1-r2)),sl=clamp(y*ct+z*st,-1,1),zb=z*ct-y*st,lon=Math.atan2(x,zb)+spin,u=(((lon/6.2832)%1)+1)%1*TW,v=clamp((.5-Math.asin(sl)/Math.PI)*TH-.5,0,TH-1.001),
+        iu=Math.floor(u-.5),fu=u-.5-iu,iv=Math.floor(v),fv=v-iv,a=((iu+TW)%TW),b=(a+1)%TW,i00=(iv*TW+a)*3,i10=(iv*TW+b)*3,i01=((iv+1)*TW+a)*3,i11=((iv+1)*TW+b)*3,w0=(1-fu)*(1-fv),w1=fu*(1-fv),w2=(1-fu)*fv,w3=fu*fv,k;
+      if(em)k=.5+.5*Math.pow(z,.5);else{var nl=x*Lx+y*Ly+z*Lz;k=(.05+.95*skSm(-.06,.42,nl))*(.62+.38*Math.pow(z,.4));}
+      d[q]=clamp((td[i00]*w0+td[i10]*w1+td[i01]*w2+td[i11]*w3)*k,0,255);d[q+1]=clamp((td[i00+1]*w0+td[i10+1]*w1+td[i01+1]*w2+td[i11+1]*w3)*k,0,255);d[q+2]=clamp((td[i00+2]*w0+td[i10+2]*w1+td[i01+2]*w2+td[i11+2]*w3)*k,0,255);d[q+3]=cov*255;
+    }
+    ctx.clearRect(0,0,S,S);
+    if(em){var c2=o.type==="sun"?[255,190,90]:skRGB(skStarCol(o.s.bv)),g=ctx.createRadialGradient(h,h,R*.9,h,h,h);g.addColorStop(0,skCss(c2,.5));g.addColorStop(.3,skCss(c2,.14));g.addColorStop(1,skCss(c2,0));ctx.fillStyle=g;ctx.fillRect(0,0,S,S);}
+    var tmp=V.tmp||(V.tmp=skMk(S,S));tmp.getContext("2d").putImageData(idata,0,0);
+    if(sat){var sB=Math.sin(tl),bands=[[1.24,1.52,[118,104,86],.4],[1.52,1.95,[226,206,162],.95],[2.03,2.27,[204,184,146],.82]],ring=function(a0,a1){ctx.save();ctx.translate(h,h);ctx.rotate(-.18);bands.forEach(function(bd){ctx.fillStyle=skCss(bd[2],bd[3]);ctx.beginPath();ctx.ellipse(0,0,bd[1]*R,bd[1]*R*sB,0,a0,a1,false);ctx.ellipse(0,0,bd[0]*R,bd[0]*R*sB,0,a1,a0,true);ctx.closePath();ctx.fill();});ctx.restore();};
+      ring(Math.PI,6.2832);ctx.drawImage(tmp,0,0);ring(0,Math.PI);}
+    else ctx.drawImage(tmp,0,0);
+  }
+  function drawMoon(){
+    var el=phaseP*6.2832,Lx=Math.sin(el),Lz=-Math.cos(el),Ly=0,h=S/2,R=S*.44,im2=ctx.createImageData(S,S),d=im2.data,px,py,q=0,mp=moonPix;
+    for(py=0;py<S;py++)for(px=0;px<S;px++,q+=4){
+      var x=(px+.5-h)/R,y=-(py+.5-h)/R,r2=x*x+y*y;if(r2>1.03)continue;var cov=Math.min(1,(1-Math.sqrt(r2))*R+.5);if(cov<=0)continue;
+      var z=Math.sqrt(Math.max(0,1-r2)),nl=x*Lx+y*Ly+z*Lz,k=.035+.965*skSm(-.04,.3,nl),tu=clamp(Math.round((.5+x*.485)*255),0,255),tv=clamp(Math.round((.5-y*.485)*255),0,255),ti=(tv*256+tu)*4;
+      d[q]=clamp(mp[ti]*k*1.1,0,255);d[q+1]=clamp(mp[ti+1]*k*1.1,0,255);d[q+2]=clamp(mp[ti+2]*k*1.1,0,255);d[q+3]=cov*255;}
+    ctx.clearRect(0,0,S,S);ctx.putImageData(im2,0,0);
+  }
+  function loop(t){
+    if(SKPV!==V||V.view!=="3D")return;
+    var dt=V.t0?Math.min(.05,(t-V.t0)/1000):0;V.t0=t;
+    if(dt>0){fT+=dt;if(++fN>=24){var ms=fT/fN*1000,S2=ms>30&&S>240?Math.round(S*.84):ms<15&&S<440?Math.round(S*1.12):S;fN=0;fT=0;if(S2!==S){S=S2;cv.width=cv.height=S;idata=null;V.tmp=null;}}}
+    if(!V.drag){V.spin+=V.vel*dt;V.vel+=(.45-V.vel)*Math.min(1,dt*1.5);}
+    if(o.type!=="moon")drawSphere();
+    V.raf=requestAnimationFrame(loop);
+  }
+  function show(v){
+    V.view=v;cancelAnimationFrame(V.raf);V.t0=0;
+    e.querySelectorAll(".lvp-tabs button").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.v===v));});
+    cv.hidden=im.hidden=true;msg.textContent="";
+    if(v==="3D"){cv.width=cv.height=S;cv.hidden=false;
+      if(o.type==="moon"){hint("Lit as the Moon is right now");
+        if(moonPix){drawMoon();}else{var mi=new Image();mi.onload=function(){try{var c3=skMk(256,256),x3=c3.getContext("2d");x3.drawImage(mi,0,0,256,256);moonPix=x3.getImageData(0,0,256,256).data;if(SKPV===V&&V.view==="3D")drawMoon();}catch(er){msg.textContent="Could not draw the 3D Moon here.";}};mi.src=window.GLASS_MOON||"../../moon.jpg";}
+      }else{hint("Drag to spin · drawn from the object's known look");V.raf=requestAnimationFrame(loop);}
+    }else if(v==="Drawn"){cv.width=cv.height=384;cv.hidden=false;var sp=skPic(o,384,SK.vb),c4=cv.getContext("2d");c4.fillStyle="#000";c4.fillRect(0,0,384,384);if(sp)c4.drawImage(sp,0,0);hint("An impression drawn in the app, not a photograph");}
+    else{msg.textContent="Loading photo…";hint("");
+      skWiki(o).then(function(w){if(SKPV!==V||V.view!=="Photo")return;
+        if(!w){msg.textContent="No photo available right now. Check your connection.";hint("");return;}
+        var tried=0;im.onerror=function(){if(!tried++&&w.small&&im.src!==w.small){im.src=w.small;}else{msg.textContent="The photo did not load.";im.hidden=true;}};
+        im.onload=function(){msg.textContent="";im.hidden=false;};
+        im.alt=w.title;im.src=w.img;
+        cap.innerHTML=esc(w.desc?w.desc+" · ":"")+'Photo via <a href="'+esc(w.page)+'" target="_blank" rel="noopener">Wikipedia</a> (see page for credit)';
+      });}
+  }
+  e.querySelectorAll(".lvp-tabs button").forEach(function(b){b.onclick=function(){show(b.dataset.v);};});
+  $("lvpX").onclick=skPicClose;
+  cv.addEventListener("pointerdown",function(ev){V.drag={x:ev.clientX,t:ev.timeStamp,vx:0};try{cv.setPointerCapture(ev.pointerId);}catch(x){}});
+  cv.addEventListener("pointermove",function(ev){if(!V.drag)return;var dx=ev.clientX-V.drag.x;V.drag.x=ev.clientX;V.spin-=dx*.012;V.drag.vx=-dx*.012/Math.max(.008,(ev.timeStamp-V.drag.t)/1000);V.drag.t=ev.timeStamp;});
+  var up=function(){if(V.drag){V.vel=clamp(V.drag.vx,-6,6);V.drag=null;}};
+  cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+  show(cur);
+}
 /* ---- the card ---- */
 function skCon(ab){var n=ab;SK.cons.forEach(function(c){if(c.ab===ab)n=c.name;});return n;}
 function skCardLive(){
@@ -2940,21 +3046,23 @@ function skOpen(id){
   if(id!=="moon"&&id!=="sun"){var m=skMeet([id],35,12,Date.now()).filter(function(x){return x.t>Date.now()-3600000;}).slice(0,3);
     meet=m.length?'<div class="lvc-m"><b>The Moon meets '+esc(o.name)+'</b><ul>'+m.map(function(x){return "<li>"+esc(skMeetText(x)+" "+o.name)+"</li>";}).join("")+"</ul></div>":'<div class="lvc-m"><b>The Moon meets '+esc(o.name)+'</b><ul><li>No close pass in the next 5 weeks.</li></ul></div>';}
   else if(id==="moon"){var e2=skEnc();meet='<div class="lvc-m"><b>Next on the Moon\'s road</b><ul>'+(e2.length?e2.slice(0,4).map(function(x){return '<li><button type="button" data-o="'+x.id+'">'+esc(skMeetText(x)+" "+x.name)+'</button></li>';}).join(""):"<li>Nothing close in the next two weeks.</li>")+"</ul></div>";}
-  html='<div class="lvc-hd"><div class="lvc-art">'+skArt(o)+'</div><div class="lvc-t"><h2>'+esc(o.name)+'</h2><p>'+esc(kind)+(sub?" · "+esc(sub):"")+'</p></div><button id="lvcX" type="button" aria-label="Close">&times;</button></div>'+
+  html='<div class="lvc-hd"><button type="button" class="lvc-art" id="lvcArt" aria-label="Open a larger picture of '+esc(o.name)+'">'+skArt(o)+'<i>&#10530;</i></button><div class="lvc-t"><h2>'+esc(o.name)+'</h2><p>'+esc(kind)+(sub?" · "+esc(sub):"")+'</p></div><button id="lvcX" type="button" aria-label="Close">&times;</button></div>'+
   '<p id="lvcNow" class="lvc-now"></p><p class="lvc-bl">'+esc(blurb)+'</p><ul class="lvc-f">'+fx.map(function(f){return "<li><span>"+esc(f[0])+"</span><b>"+esc(f[1])+"</b></li>";}).join("")+"</ul>"+meet;
   skShowCard(html);
+  var ab=$("lvcArt");if(ab)ab.onclick=function(){skPicOpen(o);};
+  skWiki(o).then(function(w){var im=ab&&ab.querySelector("img");if(w&&im&&SK.card===id&&o.type!=="st"){im.src=w.small;}});
   setTimeout(function(){if(SK.card===id)skCuBuild(id);},60);
   if(lv.mode==="sky"){var q=skAA(o.v);SK.insAz=q.az;SK.insAlt=q.alt;SK.wT=1;}
   skCardLive();
 }
-function skCuBuild(id){var o=skObj(id);if(!o||o.type==="moon"||!SK.vb)return;try{SK.cu[id]=skPic(o,o.type==="pl"?(id==="sat"?512:400):384,SK.vb);}catch(e){}}
+function skCuBuild(id){var o=skObj(id);if(!o||o.type==="moon"||!SK.vb)return;try{SK.cu[id]=skPic(o,o.type==="pl"?(id==="sat"?512:400):o.type==="st"?512:384,SK.vb);}catch(e){}}
 function skRoadCard(){
   SK.card="road";var e=skEnc();
   skShowCard('<div class="lvc-hd"><div class="lvc-t"><h2>The Moon\'s road</h2><p>Close meetings in the next two weeks</p></div><button id="lvcX" type="button" aria-label="Close">&times;</button></div><p class="lvc-bl">The Moon moves about its own width every hour. Each night it sits roughly 13° east of where it was the night before, so it passes close to the bright planets and stars along its path. Tap one to look at it.</p><div class="lvc-m"><ul>'+(e.length?e.map(function(x){return '<li><button type="button" data-o="'+x.id+'">'+esc(skMeetText(x)+" "+x.name)+'</button></li>';}).join(""):"<li>Nothing close in the next two weeks.</li>")+"</ul></div>");
   SK.wT=0;
 }
 function skShowCard(html){var c=$("lvCard");c.innerHTML=html;c.hidden=false;$("live").classList.add("card");try{$("lvcX").focus({preventScroll:true});}catch(x){}}
-function skClose(){SK.card=null;SK.rs=null;SK.wT=0;var c=$("lvCard");c.hidden=true;c.innerHTML="";$("live").classList.remove("card");}
+function skClose(){skPicClose();SK.card=null;SK.rs=null;SK.wT=0;var c=$("lvCard");c.hidden=true;c.innerHTML="";$("live").classList.remove("card");}
 function skTap(x,y){
   var best=null,bd=1e9;SK.hits.forEach(function(h){var d=Math.hypot(h.x-x,h.y-y);if(d<=h.r+10){var s=d+h.p*12;if(s<bd){bd=s;best=h;}}});
   if(best)skOpen(best.id);else if(SK.card)skClose();
